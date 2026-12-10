@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>進階統計學期末報告 | Advanced Statistics Final Report</title>
-    
-    <!-- Google Fonts: Noto Sans TC & JetBrains Mono -->
+    <title>進階統計學期末專題互動平台 | Advanced Statistics Research Studio</title>
+
+    <!-- Google Fonts: Noto Serif TC, Noto Sans TC, Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:wght@700&family=Noto+Sans+TC:wght@300;400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -19,20 +19,23 @@
                 extend: {
                     fontFamily: {
                         sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', '"Merriweather"', 'serif'],
                         mono: ['"JetBrains Mono"', 'monospace'],
                     },
                     colors: {
                         academic: {
-                            50: '#f0f4f8',
-                            100: '#d9e2ec',
-                            200: '#bcccdc',
-                            300: '#9fb3c8',
-                            400: '#829ab1',
-                            500: '#627d98',
-                            600: '#486581',
-                            700: '#334e68',
-                            800: '#243b53',
-                            900: '#102a43',
+                            50: '#f0f5ff',
+                            100: '#e0eaff',
+                            200: '#c7d8fe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e3a8a',
+                            900: '#172554',
+                        },
+                        tealScholar: {
+                            600: '#0d9488',
+                            700: '#0f766e',
                         }
                     }
                 }
@@ -40,9 +43,8 @@
         }
     </script>
 
-    <!-- Chart.js -->
+    <!-- Chart.js & Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <style>
@@ -59,18 +61,28 @@
         }
         .apa-table th {
             font-weight: 600;
-            padding: 0.75rem 0.75rem;
+            padding: 0.7rem 0.75rem;
             text-align: left;
         }
         .apa-table td {
-            padding: 0.65rem 0.75rem;
+            padding: 0.6rem 0.75rem;
             border: none;
         }
         .apa-table tbody tr:hover {
-            background-color: rgba(148, 163, 184, 0.1);
+            background-color: rgba(148, 163, 184, 0.08);
         }
-        .apa-sub-header {
-            border-bottom: 1px solid rgba(148, 163, 184, 0.4);
+
+        /* Custom Scrollbar for Code & Tables */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 9999px;
         }
 
         /* Print / Export PDF Optimizations */
@@ -80,966 +92,568 @@
                 color: #000000 !important;
                 font-size: 11pt;
             }
-            .no-print {
+            .no-print, .edit-only {
                 display: none !important;
             }
-            .print-break-inside-avoid {
+            .print-full-width {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
-            .print-shadow-none {
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-            }
-            header.hero-section {
+            header.hero-banner {
                 background: #f8fafc !important;
                 color: #0f172a !important;
                 border-bottom: 2px solid #0f172a !important;
-                padding: 1.5rem 0 !important;
             }
-            header.hero-section * {
+            header.hero-banner * {
                 color: #0f172a !important;
-            }
-            canvas {
-                max-height: 280px !important;
             }
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased selection:bg-academic-700 selection:text-white">
+<body class="bg-[#F8FAFC] text-[#1E293B] dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 antialiased">
 
-    <!-- Toast Notification Container (Replaces alert()) -->
+    <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 no-print"></div>
 
-    <!-- Top Navigation Bar -->
-    <nav class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800 no-print">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <!-- Brand / Course Tag -->
-                <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-academic-900 dark:bg-academic-600 flex items-center justify-center text-white font-bold shadow-sm">
-                        <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+    <!-- Top Studio Control Bar -->
+    <nav class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/90 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-wrap items-center justify-between min-h-[4rem] py-2 gap-3">
+                <!-- Left: Platform Brand & GitHub Pages Link -->
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-academic-700 flex items-center justify-center text-white shadow-sm">
+                        <i data-lucide="sigma" class="w-5 h-5"></i>
                     </div>
-                    <span class="font-bold text-slate-900 dark:text-white tracking-tight text-sm sm:text-base">
-                        進階統計學 <span class="hidden sm:inline font-normal text-slate-500 dark:text-slate-400">| 期末專題報告</span>
-                    </span>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-900 dark:text-white text-sm sm:text-base tracking-tight">進階統計學互動研究平台</span>
+                            <span id="save-status-badge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 已自動儲存
+                            </span>
+                        </div>
+                        <a href="https://taijeff921005-star.github.io/Advanced-Statistics-Homework/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-mono text-slate-500 hover:text-academic-700 dark:text-slate-400 dark:hover:text-academic-400 transition">
+                            <i data-lucide="globe" class="w-3 h-3"></i>
+                            <span>taijeff921005-star.github.io/Advanced-Statistics-Homework</span>
+                            <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
+                        </a>
+                    </div>
                 </div>
 
-                <!-- Quick Anchor Links (Desktop) -->
-                <div class="hidden md:flex items-center space-x-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-                    <a href="#abstract" class="hover:text-academic-700 dark:hover:text-academic-300 transition">摘要與假設</a>
-                    <a href="#methodology" class="hover:text-academic-700 dark:hover:text-academic-300 transition">研究方法</a>
-                    <a href="#results" class="hover:text-academic-700 dark:hover:text-academic-300 transition">統計結果</a>
-                    <a href="#diagnostics" class="hover:text-academic-700 dark:hover:text-academic-300 transition">模型診斷</a>
-                    <a href="#discussion" class="hover:text-academic-700 dark:hover:text-academic-300 transition">討論與結論</a>
-                    <a href="#references" class="hover:text-academic-700 dark:hover:text-academic-300 transition">參考文獻</a>
-                </div>
+                <!-- Right: Mode Toggle & Export Tools -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Edit vs Presentation Mode Switcher -->
+                    <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
+                        <button id="btn-mode-edit" onclick="setAppMode('edit')" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-academic-700 text-white shadow-sm transition">
+                            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            <span>編輯模式</span>
+                        </button>
+                        <button id="btn-mode-view" onclick="setAppMode('view')" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                            <span>展示模式 (批改檢視)</span>
+                        </button>
+                    </div>
 
-                <!-- Utility Actions: Dark Mode & Print -->
-                <div class="flex items-center gap-2">
-                    <button id="theme-toggle" type="button" title="切換深色/淺色模式" class="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                        <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
-                        <i data-lucide="sun" class="w-5 h-5 block dark:hidden"></i>
+                    <!-- Export Standalone HTML (for GitHub Pages) -->
+                    <button onclick="exportStandaloneHTML()" type="button" title="下載包含您所有修改的完整 index.html，可直接上傳至 GitHub Pages" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-tealScholar-700 hover:bg-tealScholar-600 text-white shadow-sm transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>匯出完整 index.html</span>
                     </button>
-                    <button onclick="window.print()" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-academic-900 hover:bg-academic-800 dark:bg-academic-600 dark:hover:bg-academic-500 text-white shadow-sm transition">
-                        <i data-lucide="printer" class="w-4 h-4"></i>
-                        <span>列印 / 匯出 PDF</span>
+
+                    <!-- More Actions Dropdown / Buttons -->
+                    <div class="relative inline-block">
+                        <button onclick="toggleToolsMenu()" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                            <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                            <span class="hidden md:inline">專案工具</span>
+                        </button>
+                        <div id="tools-dropdown" class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200 dark:border-slate-800 py-1.5 z-50 text-xs">
+                            <button onclick="exportJSONBackup()" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                <i data-lucide="file-json" class="w-4 h-4 text-academic-600"></i>
+                                <span>匯出專案備份 (.json)</span>
+                            </button>
+                            <label class="w-full flex items-center gap-2.5 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4 text-tealScholar-600"></i>
+                                <span>匯入專案備份 (.json)</span>
+                                <input type="file" accept=".json" onchange="importJSONBackup(event)" class="hidden">
+                            </label>
+                            <button onclick="window.print()" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
+                                <span>列印 / 匯出學術 PDF</span>
+                            </button>
+                            <div class="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+                            <button onclick="openResetConfirmModal()" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-left hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span>重設為預設統計範本</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" type="button" title="切換深色/淺色模式" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                        <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+                        <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
                     </button>
                 </div>
             </div>
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <header class="hero-section bg-gradient-to-br from-academic-900 via-academic-800 to-slate-900 text-white py-12 sm:py-16 border-b border-academic-700">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-academic-700/60 border border-academic-500/40 text-academic-100 text-xs font-medium mb-4">
-                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
-                <span>115學年度第一學期 • 進階統計學 (Advanced Statistics) 期末專題</span>
-            </div>
-            
-            <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-snug mb-3">
-                數位學習投入度、自我效能與學業成就之多層次迴歸分析：<br class="hidden md:inline">以大學生線上學習行為為例
-            </h1>
-            <p class="text-academic-200 text-base sm:text-lg max-w-3xl font-light mb-8">
-                A Hierarchical Multiple Regression Analysis of Digital Learning Engagement, Self-Efficacy, and Academic Achievement Among University Students
-            </p>
+    <!-- Editable Academic Report Header Banner -->
+    <header class="hero-banner bg-gradient-to-br from-slate-900 via-academic-900 to-slate-900 text-white py-10 sm:py-12 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+                <div class="space-y-3 flex-1">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-academic-700/50 border border-academic-500/40 text-academic-100 text-xs font-medium">
+                        <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                        <span id="meta-course-display">115學年度第一學期 • 進階統計學 (Advanced Statistics) 期末專題</span>
+                    </div>
+                    <h1 id="meta-title-display" class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight leading-snug">
+                        數位學習投入度、自我效能與學業成就之多層次迴歸分析
+                    </h1>
+                    <p id="meta-subtitle-display" class="text-slate-300 text-sm sm:text-base max-w-3xl font-light">
+                        A Hierarchical Multiple Regression & ANOVA Investigation of Digital Learning Engagement and Academic Performance
+                    </p>
+                </div>
 
-            <!-- Student & Course Metadata Grid (Editable placeholders) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-6 border-t border-academic-700/70 text-sm">
-                <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                    <div class="text-academic-300 text-xs mb-1">研究者姓名 / 學號</div>
-                    <div class="font-semibold text-white">王小明 (112045001)</div>
+                <!-- Edit Header Metadata Button (Edit Mode Only) -->
+                <div class="edit-only no-print shrink-0">
+                    <button onclick="openMetaModal()" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-sm transition">
+                        <i data-lucide="pen-line" class="w-3.5 h-3.5"></i>
+                        <span>編輯報告標題與作者資訊</span>
+                    </button>
                 </div>
-                <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                    <div class="text-academic-300 text-xs mb-1">系所與年級</div>
-                    <div class="font-semibold text-white">應用統計與資料科學研究所 碩一</div>
+            </div>
+
+            <!-- Metadata Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-8 pt-6 border-t border-white/15 text-xs sm:text-sm">
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <div class="text-slate-400 text-[11px] mb-0.5">研究者 / 學號</div>
+                    <div id="meta-author-display" class="font-semibold text-white">王小明 (112045001)</div>
                 </div>
-                <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                    <div class="text-academic-300 text-xs mb-1">授課與指導教授</div>
-                    <div class="font-semibold text-white">陳大文 教授</div>
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <div class="text-slate-400 text-[11px] mb-0.5">系所年級</div>
+                    <div id="meta-dept-display" class="font-semibold text-white">應用統計與資料科學研究所</div>
                 </div>
-                <div class="bg-white/5 backdrop-blur-sm rounded-xl p-3.5 border border-white/10">
-                    <div class="text-academic-300 text-xs mb-1">報告繳交日期</div>
-                    <div class="font-semibold text-white">2026 年 12 月 10 日</div>
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <div class="text-slate-400 text-[11px] mb-0.5">授課教授</div>
+                    <div id="meta-prof-display" class="font-semibold text-white">陳大文 教授</div>
+                </div>
+                <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                    <div class="text-slate-400 text-[11px] mb-0.5">繳交日期</div>
+                    <div id="meta-date-display" class="font-semibold text-white">2026 年 12 月 10 日</div>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Report Content -->
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+    <!-- Main Workspace Layout: Sidebar Navigation + Page Content Canvas -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 print-full-width">
+        <div class="flex flex-col lg:flex-row gap-8 items-start">
 
-        <!-- 1. Abstract & Research Questions -->
-        <section id="abstract" class="scroll-mt-20 print-break-inside-avoid">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 print-shadow-none">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <span class="px-2.5 py-1 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">SECTION 01</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">研究摘要與核心假設 (Abstract & Hypotheses)</h2>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <!-- Structured Abstract -->
-                    <div class="lg:col-span-2 space-y-4 text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">
-                        <p>
-                            <strong class="text-slate-900 dark:text-white">研究背景與目的：</strong>隨著混合式學習（Blended Learning）成為高等教育常態，探討學習者在數位環境中的心理特質與行為投入如何影響最終學業表現具高度重要性。本研究旨在透過階層多元迴歸模型（Hierarchical Multiple Regression），檢驗在控制背景變項（性別、先備成績）後，「數位學習自我效能」與「平台行為投入度」對大學生期末學業成就之獨立解釋力與交互作用效果。
-                        </p>
-                        <p>
-                            <strong class="text-slate-900 dark:text-white">方法與主要發現：</strong>本研究收集 320 名大學修課學生之問卷與學習管理系統（LMS）日誌資料。結果顯示，整體迴歸模型達顯著水準（<em>F</em>(5, 314) = 48.62, <em>p</em> < .001, Adjusted <em>R</em>² = .428）。學習自我效能（<em>β</em> = .38, <em>p</em> < .001）與行為投入度（<em>β</em> = .31, <em>p</em> < .001）皆顯著正向預測學業成就。
-                        </p>
-                        <div class="pt-2 flex flex-wrap gap-2">
-                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 self-center">關鍵字：</span>
-                            <span class="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-medium">階層多元迴歸</span>
-                            <span class="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-medium">學習投入度</span>
-                            <span class="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-medium">自我效能</span>
-                            <span class="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-medium">共線性診斷</span>
-                        </div>
+            <!-- Left Sidebar: Multi-Page / Chapter Manager -->
+            <aside class="w-full lg:w-72 shrink-0 lg:sticky lg:top-24 space-y-4 no-print">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-academic-600"></i>
+                            <span>報告頁面目錄 (Pages)</span>
+                        </span>
+                        <span id="page-count-badge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">4 頁</span>
                     </div>
 
-                    <!-- Research Hypotheses Box -->
-                    <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-5 border border-slate-200 dark:border-slate-700 space-y-3.5">
-                        <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-base">
-                            <i data-lucide="compass" class="w-4 h-4 text-academic-600 dark:text-academic-400"></i>
-                            研究問題與待驗假設
-                        </h3>
-                        <ul class="space-y-3 text-sm">
-                            <li class="flex items-start gap-2.5">
-                                <span class="px-2 py-0.5 rounded bg-academic-800 text-white font-mono text-xs font-bold mt-0.5">H1</span>
-                                <span class="text-slate-700 dark:text-slate-300">在控制先備成績與性別後，<strong>數位學習自我效能</strong>對學業成就具有顯著正向預測力。</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="px-2 py-0.5 rounded bg-academic-800 text-white font-mono text-xs font-bold mt-0.5">H2</span>
-                                <span class="text-slate-700 dark:text-slate-300">在控制其他變項後，<strong>LMS 行為投入度</strong>對學業成就具有顯著正向增量解釋力（Δ<em>R</em>²）。</span>
-                            </li>
-                            <li class="flex items-start gap-2.5">
-                                <span class="px-2 py-0.5 rounded bg-academic-800 text-white font-mono text-xs font-bold mt-0.5">H3</span>
-                                <span class="text-slate-700 dark:text-slate-300">不同學習策略分組（高、中、低投入群）在期末總成績上存在顯著組間差異（One-Way ANOVA）。</span>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </section>
+                    <!-- Dynamic Page List -->
+                    <nav id="page-nav-list" class="space-y-1.5">
+                        <!-- Rendered via JS -->
+                    </nav>
 
-        <!-- 2. Methodology & Dataset -->
-        <section id="methodology" class="scroll-mt-20 print-break-inside-avoid">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 print-shadow-none">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <span class="px-2.5 py-1 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">SECTION 02</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">研究方法與變數定義 (Methodology & Variables)</h2>
-                </div>
-
-                <!-- Sample & Analytical Strategy Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                        <div class="text-xs font-semibold text-academic-600 dark:text-academic-400 uppercase tracking-wider mb-1">資料來源與樣本 (Sample)</div>
-                        <p class="text-sm text-slate-700 dark:text-slate-300">
-                            有效樣本數 <strong><em>N</em> = 320</strong>（回收率 91.4%）。剔除作答時間過短與系統遺漏值超過 10% 之無效樣本 18 份。
-                        </p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                        <div class="text-xs font-semibold text-academic-600 dark:text-academic-400 uppercase tracking-wider mb-1">測量工具與信度 (Reliability)</div>
-                        <p class="text-sm text-slate-700 dark:text-slate-300">
-                            採用 Likert 五點量表（1 = 非常不同意，5 = 非常同意），各構面 Cronbach's <em>α</em> 均介於 <strong>.84 至 .91</strong> 之間，具良好內部一致性。
-                        </p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                        <div class="text-xs font-semibold text-academic-600 dark:text-academic-400 uppercase tracking-wider mb-1">統計分析策略 (Analysis)</div>
-                        <p class="text-sm text-slate-700 dark:text-slate-300">
-                            依序執行描述性統計、Pearson 積差相關、單因子變異數分析（ANOVA）及兩階段階層多元迴歸（OLS Estimation）。
-                        </p>
+                    <!-- Add New Page Button (Edit Mode) -->
+                    <div class="edit-only mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                        <button onclick="openPageModal()" type="button" class="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold bg-academic-50 hover:bg-academic-100 dark:bg-academic-950/60 dark:hover:bg-academic-900/70 text-academic-700 dark:text-academic-300 border border-dashed border-academic-300 dark:border-academic-700 transition">
+                            <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+                            <span>+ 新增研究頁面 (Add Page)</span>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Variable Operationalization Table -->
-                <div class="overflow-x-auto">
-                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">表 1：研究變數操作型定義與測量尺度一覽表</h3>
-                    <table class="apa-table text-slate-700 dark:text-slate-300">
-                        <thead>
-                            <tr>
-                                <th>變數角色</th>
-                                <th>變數名稱 (代號)</th>
-                                <th>測量尺度</th>
-                                <th>編碼與計分方式說明</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="font-medium text-academic-700 dark:text-academic-300">依變數 (DV)</td>
-                                <td class="font-semibold">期末學業成就 (<em>Score</em>)</td>
-                                <td>等比尺度 (Ratio)</td>
-                                <td>課程總成績（0–100 分），由期中考、期末考與專題加權計算。</td>
-                            </tr>
-                            <tr>
-                                <td class="font-medium text-academic-700 dark:text-academic-300">自變數 (IV1)</td>
-                                <td class="font-semibold">數位學習自我效能 (<em>SelfEff</em>)</td>
-                                <td>等距尺度 (Interval)</td>
-                                <td>改編自 Pintrich (1991) 量表共 8 題平均分數（1–5 分），分數越高代表信心越強。</td>
-                            </tr>
-                            <tr>
-                                <td class="font-medium text-academic-700 dark:text-academic-300">自變數 (IV2)</td>
-                                <td class="font-semibold">LMS 行為投入度 (<em>Engage</em>)</td>
-                                <td>等比尺度 (Ratio)</td>
-                                <td>學期內平台總登入時數與教材互動次數之標準化綜合指標（Z-score 轉換後轉為 T 分數）。</td>
-                            </tr>
-                            <tr>
-                                <td class="font-medium text-academic-700 dark:text-academic-300">自變數 (IV3)</td>
-                                <td class="font-semibold">學習焦慮程度 (<em>Anxiety</em>)</td>
-                                <td>等距尺度 (Interval)</td>
-                                <td>統計與數位工具焦慮量表共 5 題平均分數（1–5 分），預期對成績具負向影響。</td>
-                            </tr>
-                            <tr>
-                                <td class="font-medium text-slate-500 dark:text-slate-400">控制變數 (CV1)</td>
-                                <td>先備學業成績 (<em>PriorGPA</em>)</td>
-                                <td>等比尺度 (Ratio)</td>
-                                <td>前一學期學業平均成績（0–100 分），用以控制學生既有學業能力差異。</td>
-                            </tr>
-                            <tr>
-                                <td class="font-medium text-slate-500 dark:text-slate-400">控制變數 (CV2)</td>
-                                <td>生理性別 (<em>Gender</em>)</td>
-                                <td>名目尺度 (Nominal)</td>
-                                <td>虛擬變數編碼（Dummy Coding）：0 = 女性（參照組），1 = 男性。</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <!-- Quick Guide Tip Card (Edit Mode) -->
+                <div class="edit-only bg-gradient-to-br from-academic-50 to-teal-50/60 dark:from-slate-900 dark:to-slate-900 rounded-2xl p-4 border border-academic-200/70 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400 space-y-2">
+                    <div class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-academic-600"></i>
+                        <span>GitHub Pages 部署提示</span>
+                    </div>
+                    <p class="leading-relaxed">
+                        所有新增的頁面、圖表、APA 表格與程式碼皆會即時儲存在瀏覽器中。完成編輯後，點擊右上角<strong>「匯出完整 index.html」</strong>並覆蓋上傳至您的 GitHub 儲存庫即可永久更新網頁！
+                    </p>
                 </div>
-            </div>
-        </section>
+            </aside>
 
-        <!-- 3. Interactive Statistical Results -->
-        <section id="results" class="scroll-mt-20 space-y-6">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 print-shadow-none">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <div class="flex items-center gap-2.5">
-                        <span class="px-2.5 py-1 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">SECTION 03</span>
-                        <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">統計分析結果 (Statistical Results)</h2>
-                    </div>
-                    <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">Significance Level: α = .05 (two-tailed)</span>
-                </div>
-
-                <!-- KPI Summary Cards -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                    <div class="p-4 rounded-xl bg-academic-50 dark:bg-academic-950/60 border border-academic-200 dark:border-academic-800">
-                        <div class="flex items-center justify-between text-academic-600 dark:text-academic-400 mb-1">
-                            <span class="text-xs font-semibold">有效樣本數 (Sample Size)</span>
-                            <i data-lucide="users" class="w-4 h-4"></i>
-                        </div>
-                        <div class="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-white">320</div>
-                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">檢定力 Power (1-β) = .99</div>
-                    </div>
-
-                    <div class="p-4 rounded-xl bg-academic-50 dark:bg-academic-950/60 border border-academic-200 dark:border-academic-800">
-                        <div class="flex items-center justify-between text-academic-600 dark:text-academic-400 mb-1">
-                            <span class="text-xs font-semibold">模型解釋力 (Adjusted R²)</span>
-                            <i data-lucide="pie-chart" class="w-4 h-4"></i>
-                        </div>
-                        <div class="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-white">42.8%</div>
-                        <div class="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-1">ΔR² = +.246 (p < .001)</div>
-                    </div>
-
-                    <div class="p-4 rounded-xl bg-academic-50 dark:bg-academic-950/60 border border-academic-200 dark:border-academic-800">
-                        <div class="flex items-center justify-between text-academic-600 dark:text-academic-400 mb-1">
-                            <span class="text-xs font-semibold">整體模型顯著性 (F-stat)</span>
-                            <i data-lucide="activity" class="w-4 h-4"></i>
-                        </div>
-                        <div class="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-white">48.62</div>
-                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">df = (5, 314), p < .001</div>
-                    </div>
-
-                    <div class="p-4 rounded-xl bg-academic-50 dark:bg-academic-950/60 border border-academic-200 dark:border-academic-800">
-                        <div class="flex items-center justify-between text-academic-600 dark:text-academic-400 mb-1">
-                            <span class="text-xs font-semibold">量表內部一致性 (α)</span>
-                            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                        </div>
-                        <div class="text-2xl sm:text-3xl font-bold font-mono text-slate-900 dark:text-white">.894</div>
-                        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">平均 Cronbach's Alpha</div>
-                    </div>
-                </div>
-
-                <!-- Interactive Chart.js Section -->
-                <div class="bg-slate-50 dark:bg-slate-800/40 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 mb-8 print-break-inside-avoid">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+            <!-- Right Main Content Area: Active Page & Modular Blocks -->
+            <main class="flex-1 w-full min-w-0 space-y-6">
+                <!-- Active Page Header Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800 print-card">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
-                            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white" id="chart-title">
-                                圖 1：數位學習自我效能與期末學業成就之迴歸散佈圖 (N = 320)
-                            </h3>
-                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400" id="chart-subtitle">
-                                顯示線性擬合趨勢線（r = .54, p < .001），點位依投入度群組著色
+                            <div class="flex items-center gap-2 mb-1">
+                                <span id="active-page-badge" class="px-2.5 py-0.5 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">
+                                    PAGE 01
+                                </span>
+                                <span id="active-page-blocks-count" class="text-xs text-slate-400 font-mono">3 個內容區塊</span>
+                            </div>
+                            <h2 id="active-page-title" class="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                                研究摘要、假設與變項架構
+                            </h2>
+                            <p id="active-page-desc" class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                                說明本研究之背景動機、核心統計假設與測量工具信效度。
                             </p>
                         </div>
 
-                        <!-- Chart View Switcher Buttons -->
-                        <div class="inline-flex flex-wrap rounded-lg bg-slate-200/80 dark:bg-slate-800 p-1 gap-1 no-print">
-                            <button onclick="switchChart('scatter')" id="btn-chart-scatter" class="chart-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-slate-700 text-academic-900 dark:text-white shadow-sm transition">
-                                迴歸散佈圖
+                        <!-- Page Edit/Delete Controls (Edit Mode) -->
+                        <div class="edit-only no-print flex items-center gap-2 shrink-0">
+                            <button onclick="openPageModal(true)" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                                <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                                <span>修改頁面名稱</span>
                             </button>
-                            <button onclick="switchChart('anova')" id="btn-chart-anova" class="chart-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
-                                ANOVA 組間比較
-                            </button>
-                            <button onclick="switchChart('beta')" id="btn-chart-beta" class="chart-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
-                                標準化迴歸係數 (β)
+                            <button onclick="deleteCurrentPage()" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>刪除此頁</span>
                             </button>
                         </div>
-                    </div>
-
-                    <!-- Responsive Canvas Wrapper -->
-                    <div class="relative w-full h-72 sm:h-80">
-                        <canvas id="statChart"></canvas>
                     </div>
                 </div>
 
-                <!-- APA Table 2: Descriptive Statistics & Correlation Matrix -->
-                <div class="mb-10 print-break-inside-avoid">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900 dark:text-white">表 2：各研究變數之描述性統計與 Pearson 積差相關係數矩陣 (<em>N</em> = 320)</h3>
-                        </div>
-                        <button onclick="copyTableToClipboard('table-corr', '表 2（相關係數矩陣）')" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
-                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                            <span>複製 APA 表格</span>
+                <!-- Dynamic Blocks Container -->
+                <div id="blocks-container" class="space-y-6">
+                    <!-- Rendered dynamically via JS -->
+                </div>
+
+                <!-- Add New Content Block Toolbar (Edit Mode) -->
+                <div class="edit-only no-print bg-white dark:bg-slate-900 rounded-2xl p-5 border-2 border-dashed border-slate-300 dark:border-slate-700">
+                    <div class="text-center mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            在此頁面新增內容區塊 (Add Content Block)
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <button onclick="openBlockModal('text')" type="button" class="flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-50 hover:bg-academic-50 dark:bg-slate-800/70 dark:hover:bg-academic-950/60 border border-slate-200 dark:border-slate-700 hover:border-academic-400 text-slate-700 dark:text-slate-200 transition group">
+                            <div class="w-9 h-9 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-academic-700 dark:text-blue-300 flex items-center justify-center group-hover:scale-105 transition">
+                                <i data-lucide="align-left" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold">+ 文字與統計結論</span>
+                        </button>
+
+                        <button onclick="openBlockModal('chart')" type="button" class="flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-50 hover:bg-teal-50 dark:bg-slate-800/70 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700 hover:border-teal-400 text-slate-700 dark:text-slate-200 transition group">
+                            <div class="w-9 h-9 rounded-lg bg-teal-100 dark:bg-teal-900/50 text-tealScholar-700 dark:text-teal-300 flex items-center justify-center group-hover:scale-105 transition">
+                                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold">+ 互動式統計圖表</span>
+                        </button>
+
+                        <button onclick="openBlockModal('table')" type="button" class="flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-50 hover:bg-indigo-50 dark:bg-slate-800/70 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-slate-700 dark:text-slate-200 transition group">
+                            <div class="w-9 h-9 rounded-lg bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 flex items-center justify-center group-hover:scale-105 transition">
+                                <i data-lucide="table" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold">+ APA 7th 三線表</span>
+                        </button>
+
+                        <button onclick="openBlockModal('code')" type="button" class="flex flex-col items-center justify-center gap-2 p-3.5 rounded-xl bg-slate-50 hover:bg-amber-50 dark:bg-slate-800/70 dark:hover:bg-amber-950/60 border border-slate-200 dark:border-slate-700 hover:border-amber-400 text-slate-700 dark:text-slate-200 transition group">
+                            <div class="w-9 h-9 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center group-hover:scale-105 transition">
+                                <i data-lucide="code-2" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-xs font-semibold">+ R / Python 程式碼</span>
                         </button>
                     </div>
-
-                    <div class="overflow-x-auto">
-                        <table id="table-corr" class="apa-table text-slate-700 dark:text-slate-300 font-mono text-xs sm:text-sm">
-                            <thead>
-                                <tr>
-                                    <th class="font-sans">變數名稱</th>
-                                    <th class="text-right"><em>M</em></th>
-                                    <th class="text-right"><em>SD</em></th>
-                                    <th class="text-right">1</th>
-                                    <th class="text-right">2</th>
-                                    <th class="text-right">3</th>
-                                    <th class="text-right">4</th>
-                                    <th class="text-right">5</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="font-sans font-medium">1. 期末學業成就 (Score)</td>
-                                    <td class="text-right">78.42</td>
-                                    <td class="text-right">10.15</td>
-                                    <td class="text-right">—</td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-sans font-medium">2. 數位學習自我效能</td>
-                                    <td class="text-right">3.68</td>
-                                    <td class="text-right">0.72</td>
-                                    <td class="text-right font-semibold text-academic-700 dark:text-academic-300">.54***</td>
-                                    <td class="text-right">(.91)</td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-sans font-medium">3. LMS 行為投入度</td>
-                                    <td class="text-right">50.00</td>
-                                    <td class="text-right">10.00</td>
-                                    <td class="text-right font-semibold text-academic-700 dark:text-academic-300">.49***</td>
-                                    <td class="text-right">.41***</td>
-                                    <td class="text-right">—</td>
-                                    <td class="text-right"></td>
-                                    <td class="text-right"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-sans font-medium">4. 學習焦慮程度</td>
-                                    <td class="text-right">2.45</td>
-                                    <td class="text-right">0.84</td>
-                                    <td class="text-right font-semibold text-rose-600 dark:text-rose-400">-.32***</td>
-                                    <td class="text-right">-.36***</td>
-                                    <td class="text-right">-.19**</td>
-                                    <td class="text-right">(.86)</td>
-                                    <td class="text-right"></td>
-                                </tr>
-                                <tr>
-                                    <td class="font-sans font-medium">5. 先備學業成績 (GPA)</td>
-                                    <td class="text-right">76.10</td>
-                                    <td class="text-right">9.40</td>
-                                    <td class="text-right font-semibold text-academic-700 dark:text-academic-300">.42***</td>
-                                    <td class="text-right">.28***</td>
-                                    <td class="text-right">.24***</td>
-                                    <td class="text-right">-.15**</td>
-                                    <td class="text-right">—</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="mt-2 text-xs text-slate-500 dark:text-slate-400 italic">
-                        註：對角線括號內數值為量表之內部一致性信度 Cronbach's <em>α</em>。* <em>p</em> < .05, ** <em>p</em> < .01, *** <em>p</em> < .001（雙尾檢定）。
-                    </p>
                 </div>
-
-                <!-- APA Table 3: Hierarchical Multiple Regression Summary (Interactive Model Switcher) -->
-                <div class="print-break-inside-avoid">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-900 dark:text-white">表 3：期末學業成就之階層多元迴歸分析摘要表</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400" id="model-desc-label">目前檢視：Model 2（完整模型：含控制變項與主要預測變項）</p>
-                        </div>
-
-                        <div class="flex flex-wrap items-center gap-2 no-print">
-                            <!-- Model Toggle Buttons -->
-                            <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
-                                <button onclick="switchRegressionModel('model1')" id="btn-model1" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 transition">
-                                    Model 1 (僅控制變項)
-                                </button>
-                                <button onclick="switchRegressionModel('model2')" id="btn-model2" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-academic-800 text-white shadow-sm transition">
-                                    Model 2 (完整迴歸模型)
-                                </button>
-                            </div>
-
-                            <button onclick="copyTableToClipboard('table-reg', '表 3（迴歸分析摘要表）')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                <span>複製表格</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table id="table-reg" class="apa-table text-slate-700 dark:text-slate-300 font-mono text-xs sm:text-sm">
-                            <thead>
-                                <tr>
-                                    <th class="font-sans">預測變項 (Predictors)</th>
-                                    <th class="text-right"><em>B</em></th>
-                                    <th class="text-right"><em>SE</em></th>
-                                    <th class="text-right"><em>β</em></th>
-                                    <th class="text-right"><em>t</em></th>
-                                    <th class="text-right"><em>p</em></th>
-                                    <th class="text-right">95% CI [LL, UL]</th>
-                                    <th class="text-right">VIF</th>
-                                </tr>
-                            </thead>
-                            <tbody id="regression-tbody">
-                                <!-- Populated dynamically by JS for Model 1 / Model 2 -->
-                            </tbody>
-                        </table>
-                    </div>
-                    <div id="regression-footer-stats" class="mt-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 font-mono">
-                        Model 2 整體適配度：<em>R</em>² = .437, Adjusted <em>R</em>² = .428, Δ<em>R</em>² = .246, <em>F</em>(5, 314) = 48.62, <em>p</em> < .001, Durbin-Watson = 1.94
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 4. Model Diagnostics & Reproducible Code -->
-        <section id="diagnostics" class="scroll-mt-20 space-y-6 print-break-inside-avoid">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 print-shadow-none">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <span class="px-2.5 py-1 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">SECTION 04</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">統計假設檢定與模型診斷 (Model Diagnostics)</h2>
-                </div>
-
-                <!-- 3 Diagnostic Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-                    <!-- Normality -->
-                    <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="font-bold text-slate-900 dark:text-white text-sm">1. 殘差常態性檢定</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">通過檢定</span>
-                        </div>
-                        <div class="font-mono text-xs text-academic-700 dark:text-academic-300 mb-2">
-                            Shapiro-Wilk W = .991, p = .184
-                        </div>
-                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                            標準化殘差之常態機率圖（Normal Q-Q Plot）資料點緊密貼合 45 度對角線，且偏態（Skewness = -0.12）與峰度（Kurtosis = 0.24）均介於 ±1 之間，符合常態假設。
-                        </p>
-                    </div>
-
-                    <!-- Multicollinearity -->
-                    <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="font-bold text-slate-900 dark:text-white text-sm">2. 多元共線性診斷</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">無共線性</span>
-                        </div>
-                        <div class="font-mono text-xs text-academic-700 dark:text-academic-300 mb-2">
-                            Max VIF = 1.34 (Tolerance > .74)
-                        </div>
-                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                            所有預測變項之變異數膨脹因子（VIF）皆遠低於嚴格門檻值 5.0（一般準則為 < 10），顯示自變數之間無嚴重線性重合問題，迴歸係數估計穩定。
-                        </p>
-                    </div>
-
-                    <!-- Homoscedasticity & Independence -->
-                    <div class="p-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40">
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="font-bold text-slate-900 dark:text-white text-sm">3. 同質變異與獨立性</span>
-                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">符合假設</span>
-                        </div>
-                        <div class="font-mono text-xs text-academic-700 dark:text-academic-300 mb-2">
-                            Breusch-Pagan χ² = 4.12, p = .532
-                        </div>
-                        <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                            殘差與預測值散佈圖呈隨機均勻分布，未出現漏斗狀異質變異；Durbin-Watson 統計量為 1.94（趨近於 2），確認誤差項具備獨立性。
-                        </p>
-                    </div>
-                </div>
-
-                <!-- Collapsible Reproducible R / Python Script Section -->
-                <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden no-print">
-                    <button onclick="toggleCodeBlock()" type="button" class="w-full flex items-center justify-between px-5 py-3.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 text-left transition">
-                        <div class="flex items-center gap-2.5">
-                            <i data-lucide="terminal" class="w-4 h-4 text-academic-700 dark:text-academic-300"></i>
-                            <span class="font-semibold text-sm text-slate-900 dark:text-white">檢視可重現性分析程式碼 (Reproducible R / Python Script)</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">點擊展開 / 收合</span>
-                            <i data-lucide="chevron-down" id="code-chevron" class="w-4 h-4 text-slate-500 transition-transform duration-200"></i>
-                        </div>
-                    </button>
-
-                    <div id="code-panel" class="hidden bg-slate-950 text-slate-200 p-5 border-t border-slate-800">
-                        <div class="flex items-center justify-between mb-3">
-                            <div class="flex gap-2">
-                                <button onclick="switchCodeLang('r')" id="btn-lang-r" class="px-2.5 py-1 rounded text-xs font-mono font-semibold bg-academic-600 text-white">R (lm / car / psych)</button>
-                                <button onclick="switchCodeLang('py')" id="btn-lang-py" class="px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800 text-slate-400 hover:text-white">Python (statsmodels)</button>
-                            </div>
-                            <button onclick="copyCodeScript()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                                <span>複製語法</span>
-                            </button>
-                        </div>
-                        <pre id="code-content" class="font-mono text-xs sm:text-sm overflow-x-auto leading-relaxed text-emerald-300"></pre>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 5. Discussion, Limitations & Conclusion -->
-        <section id="discussion" class="scroll-mt-20 print-break-inside-avoid">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 print-shadow-none">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <span class="px-2.5 py-1 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">SECTION 05</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">綜合討論、研究限制與結論 (Discussion & Conclusion)</h2>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
-                    <div class="space-y-3">
-                        <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i>
-                            研究發現與實務意涵
-                        </h3>
-                        <p>
-                            本研究驗證了 <strong>H1 與 H2</strong>：在排除先備學業能力（<em>β</em> = .24, <em>p</em> < .001）的影響後，數位學習自我效能（<em>β</em> = .38）是預測學業成就最強的心理指標，其次為 LMS 行為投入度（<em>β</em> = .31）。這顯示單純提供數位教材並不足夠，教師應透過階段性任務回饋提升學生的自我效能，並利用學習分析儀表板早期預警低投入學生。
-                        </p>
-                    </div>
-
-                    <div class="space-y-3">
-                        <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-500"></i>
-                            研究限制與未來建議
-                        </h3>
-                        <p>
-                            首先，本研究採橫斷面觀察設計，雖具時間先後順序（期初問卷與期末成績），仍難以完全排除潛在混淆變項之因果推論限制；其次，樣本集中於單一綜合型大學，外部效度仍有待跨校驗證。建議未來研究可納入<strong>多層次線性模型（HLM）</strong>分析班級層次的教師教學風格調節效果。
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- 6. APA 7th References -->
-        <section id="references" class="scroll-mt-20 print-break-inside-avoid">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 print-shadow-none">
-                <div class="flex items-center gap-2.5 mb-5">
-                    <span class="px-2.5 py-1 rounded-md bg-academic-100 dark:bg-academic-900/60 text-academic-800 dark:text-academic-200 font-mono text-xs font-bold">SECTION 06</span>
-                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">參考文獻 (References - APA 7th Format)</h2>
-                </div>
-
-                <ul class="space-y-3 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed pl-6 -indent-6">
-                    <li>
-                        Bandura, A. (1997). <em>Self-efficacy: The exercise of control</em>. W. H. Freeman and Company.
-                    </li>
-                    <li>
-                        Cohen, J., Cohen, P., West, S. G., & Aiken, L. S. (2013). <em>Applied multiple regression/correlation analysis for the behavioral sciences</em> (3rd ed.). Routledge. https://doi.org/10.4324/9780203774441
-                    </li>
-                    <li>
-                        Fredricks, J. A., Blumenfeld, P. C., & Paris, A. H. (2004). School engagement: Potential of the concept, state of the evidence. <em>Review of Educational Research</em>, 74(1), 59–109. https://doi.org/10.3102/00346543074001059
-                    </li>
-                    <li>
-                        Pintrich, P. R., Smith, D. A. F., Garcia, T., & McKeachie, W. J. (1991). <em>A manual for the use of the Motivated Strategies for Learning Questionnaire (MSLQ)</em>. University of Michigan, National Center for Research to Improve Postsecondary Teaching and Learning.
-                    </li>
-                </ul>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="border-t border-slate-200 dark:border-slate-800 py-8 mt-12 text-center text-xs text-slate-500 dark:text-slate-400">
-        <div class="max-w-6xl mx-auto px-4">
-            <p class="font-medium text-slate-700 dark:text-slate-300 mb-1">進階統計學期末專題報告網頁 • Academic Statistical Report Template</p>
-            <p>Built with Semantic HTML5, Tailwind CSS & Chart.js • 支援 APA 第七版格式與列印輸出</p>
+            </main>
         </div>
-    </footer>
+    </div>
 
-    <!-- Interactive JavaScript Logic -->
+    <!-- ===================================================================== -->
+    <!-- MODALS FOR EDITING METADATA, PAGES, BLOCKS & CONFIRMATIONS            -->
+    <!-- ===================================================================== -->
+
+    <!-- 1. Report Metadata Modal -->
+    <div id="modal-meta" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 class="font-bold text-base text-slate-900 dark:text-white">編輯報告標題與基本資訊</h3>
+                <button onclick="closeModal('modal-meta')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm">
+                <div>
+                    <label class="block font-semibold mb-1">課程標籤</label>
+                    <input id="input-meta-course" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">主標題 (中文)</label>
+                    <input id="input-meta-title" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">副標題 (英文 / 補充說明)</label>
+                    <input id="input-meta-subtitle" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">研究者姓名 / 學號</label>
+                        <input id="input-meta-author" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">系所與年級</label>
+                        <input id="input-meta-dept" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">授課教授</label>
+                        <input id="input-meta-prof" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">報告日期</label>
+                        <input id="input-meta-date" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeModal('modal-meta')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">取消</button>
+                <button onclick="saveMetaModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-academic-700 text-white hover:bg-academic-600">儲存變更</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Add / Edit Page Modal -->
+    <div id="modal-page" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                <h3 id="modal-page-heading" class="font-bold text-base text-slate-900 dark:text-white">新增研究頁面</h3>
+                <button onclick="closeModal('modal-page')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm">
+                <div>
+                    <label class="block font-semibold mb-1">側邊欄短標題 (例如：5. 結構方程模型 SEM)</label>
+                    <input id="input-page-nav" type="text" placeholder="輸入頁面導覽名稱..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">頁面主標題</label>
+                    <input id="input-page-title" type="text" placeholder="輸入完整章節主標題..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">頁面摘要描述</label>
+                    <textarea id="input-page-desc" rows="2" placeholder="簡述此頁面的統計分析目的..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button onclick="closeModal('modal-page')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">取消</button>
+                <button onclick="savePageModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-academic-700 text-white hover:bg-academic-600">確認儲存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Add / Edit Block Modal (Dynamic Form for Text, Chart, Table, Code) -->
+    <div id="modal-block" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <h3 id="modal-block-heading" class="font-bold text-base text-slate-900 dark:text-white">新增內容區塊</h3>
+                <button onclick="closeModal('modal-block')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div id="modal-block-body" class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm flex-1">
+                <!-- Populated dynamically based on block type -->
+            </div>
+
+            <div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 dark:border-slate-800 shrink-0">
+                <button onclick="closeModal('modal-block')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">取消</button>
+                <button onclick="saveBlockModal()" class="px-5 py-2 rounded-xl text-xs font-semibold bg-academic-700 text-white hover:bg-academic-600">儲存區塊</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Reset Confirmation Modal -->
+    <div id="modal-reset" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+                <i data-lucide="alert-triangle" class="w-6 h-6 shrink-0"></i>
+                <h3 class="font-bold text-base">重設為預設統計範本？</h3>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                此操作將會清除您目前在瀏覽器中自訂的頁面、圖表與程式碼，並恢復為初始的「進階統計學預設範本」。建議重設前先匯出 JSON 備份。
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeModal('modal-reset')" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">取消</button>
+                <button onclick="confirmResetState()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white hover:bg-rose-500">確認重設</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CORE APPLICATION STATE & INTERACTIVE STUDIO ENGINE                    -->
+    <!-- ===================================================================== -->
+    <script id="embedded-state-script">
+        // Default initial dataset (will be overwritten in exported standalone HTML)
+        window.__INITIAL_REPORT_STATE__ = null;
+    </script>
+
     <script>
-        // Initialize Lucide Icons
-        lucide.createIcons();
+        const STORAGE_KEY = 'adv_stats_studio_v1';
 
-        // ==========================================
-        // 1. Toast Notification System (No alert())
-        // ==========================================
-        function showToast(message) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl bg-academic-900 dark:bg-slate-800 text-white text-xs sm:text-sm font-medium shadow-lg border border-academic-700 transition-all duration-300 transform translate-y-2 opacity-0';
-            toast.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
-            container.appendChild(toast);
-            lucide.createIcons();
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 2800);
-        }
-
-        // ==========================================
-        // 2. Dark / Light Mode Toggle
-        // ==========================================
-        const themeToggleBtn = document.getElementById('theme-toggle');
-        const htmlElement = document.documentElement;
-
-        themeToggleBtn.addEventListener('click', () => {
-            htmlElement.classList.toggle('dark');
-            const isDark = htmlElement.classList.contains('dark');
-            updateChartTheme(isDark);
-            showToast(isDark ? '已切換至深色學術閱讀模式' : '已切換至淺色日間模式');
-        });
-
-        // ==========================================
-        // 3. Copy APA Table to Clipboard
-        // ==========================================
-        function copyTableToClipboard(tableId, tableName) {
-            const table = document.getElementById(tableId);
-            if (!table) return;
-
-            let textOutput = '';
-            const rows = table.querySelectorAll('tr');
-            rows.forEach(row => {
-                const cols = row.querySelectorAll('th, td');
-                const rowText = Array.from(cols).map(c => c.innerText.trim()).join('\t');
-                textOutput += rowText + '\n';
-            });
-
-            const textarea = document.createElement('textarea');
-            textarea.value = textOutput;
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(`已將「${tableName}」複製為 Tab 分隔格式，可直接貼上 Word / Excel！`);
-            } catch (err) {
-                showToast('複製失敗，請手動選取表格複製');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        // ==========================================
-        // 4. Hierarchical Regression Model Switcher
-        // ==========================================
-        const regressionData = {
-            model1: {
-                desc: '目前檢視：Model 1（基準模型：僅納入控制變項）',
-                footer: 'Model 1 整體適配度：R² = .191, Adjusted R² = .186, F(2, 317) = 37.41, p < .001',
-                rows: [
-                    { name: '常數項 (Intercept)', B: '43.18', SE: '4.12', beta: '—', t: '10.48', p: '< .001***', ci: '[35.07, 51.29]', vif: '—', sig: true },
-                    { name: '先備學業成績 (PriorGPA)', B: '0.45', SE: '0.05', beta: '.42', t: '8.32', p: '< .001***', ci: '[0.34, 0.56]', vif: '1.02', sig: true },
-                    { name: '生理性別 (男性 = 1)', B: '-1.14', SE: '1.03', beta: '-.06', t: '-1.11', p: '.268', ci: '[-3.17, 0.89]', vif: '1.02', sig: false }
-                ]
+        const DEFAULT_STATE = {
+            mode: 'edit', // 'edit' | 'view'
+            activePageId: 'page-1',
+            meta: {
+                course: '115學年度第一學期 • 進階統計學 (Advanced Statistics) 期末專題',
+                title: '數位學習投入度、自我效能與學業成就之多層次迴歸分析',
+                subtitle: 'A Hierarchical Multiple Regression & ANOVA Investigation of Digital Learning Engagement and Academic Performance',
+                author: '王小明 (112045001)',
+                dept: '應用統計與資料科學研究所',
+                prof: '陳大文 教授',
+                date: '2026 年 12 月 10 日'
             },
-            model2: {
-                desc: '目前檢視：Model 2（完整模型：含控制變項與主要預測變項）',
-                footer: 'Model 2 整體適配度：R² = .437, Adjusted R² = .428, ΔR² = .246, F(5, 314) = 48.62, p < .001, Durbin-Watson = 1.94',
-                rows: [
-                    { name: '常數項 (Intercept)', B: '28.64', SE: '4.65', beta: '—', t: '6.16', p: '< .001***', ci: '[19.49, 37.79]', vif: '—', sig: true },
-                    { name: '先備學業成績 (PriorGPA)', B: '0.26', SE: '0.05', beta: '.24', t: '5.31', p: '< .001***', ci: '[0.16, 0.36]', vif: '1.14', sig: true },
-                    { name: '生理性別 (男性 = 1)', B: '-0.68', SE: '0.87', beta: '-.03', t: '-0.78', p: '.435', ci: '[-2.39, 1.03]', vif: '1.04', sig: false },
-                    { name: '數位學習自我效能 (SelfEff)', B: '5.36', SE: '0.68', beta: '.38', t: '7.88', p: '< .001***', ci: '[4.02, 6.70]', vif: '1.34', sig: true },
-                    { name: 'LMS 行為投入度 (Engage)', B: '0.31', SE: '0.05', beta: '.31', t: '6.52', p: '< .001***', ci: '[0.22, 0.40]', vif: '1.23', sig: true },
-                    { name: '學習焦慮程度 (Anxiety)', B: '-1.62', SE: '0.55', beta: '-.13', t: '-2.95', p: '.003**', ci: '[-2.70, -0.54]', vif: '1.18', sig: true }
-                ]
-            }
-        };
-
-        function switchRegressionModel(modelKey) {
-            const data = regressionData[modelKey];
-            const tbody = document.getElementById('regression-tbody');
-            document.getElementById('model-desc-label').textContent = data.desc;
-            document.getElementById('regression-footer-stats').textContent = data.footer;
-
-            // Update button active states
-            const btn1 = document.getElementById('btn-model1');
-            const btn2 = document.getElementById('btn-model2');
-            if (modelKey === 'model1') {
-                btn1.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-academic-800 text-white shadow-sm transition';
-                btn2.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 transition';
-            } else {
-                btn2.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-academic-800 text-white shadow-sm transition';
-                btn1.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 dark:text-slate-300 transition';
-            }
-
-            // Render table rows
-            tbody.innerHTML = data.rows.map(r => `
-                <tr>
-                    <td class="font-sans font-medium">${r.name}</td>
-                    <td class="text-right">${r.B}</td>
-                    <td class="text-right">${r.SE}</td>
-                    <td class="text-right font-semibold ${r.sig ? 'text-academic-700 dark:text-academic-300' : ''}">${r.beta}</td>
-                    <td class="text-right">${r.t}</td>
-                    <td class="text-right ${r.sig ? 'font-semibold text-emerald-700 dark:text-emerald-400' : 'text-slate-400'}">${r.p}</td>
-                    <td class="text-right text-xs">${r.ci}</td>
-                    <td class="text-right">${r.vif}</td>
-                </tr>
-            `).join('');
-        }
-
-        // Initialize Table 3 with Model 2
-        switchRegressionModel('model2');
-
-        // ==========================================
-        // 5. Interactive Chart.js Visualizations
-        // ==========================================
-        let currentChart = null;
-        let currentChartType = 'scatter';
-
-        // Generate realistic deterministic sample data for Scatter Plot
-        const scatterHighEngage = [];
-        const scatterLowEngage = [];
-        for (let i = 0; i < 45; i++) {
-            const x1 = +(2.6 + (i % 24) * 0.1).toFixed(2);
-            const y1 = +(56 + x1 * 6.8 + Math.sin(i * 1.7) * 5.2).toFixed(1);
-            scatterHighEngage.push({ x: x1, y: Math.min(99, y1) });
-
-            const x2 = +(1.8 + (i % 22) * 0.1).toFixed(2);
-            const y2 = +(50 + x2 * 6.2 + Math.cos(i * 2.1) * 5.5).toFixed(1);
-            scatterLowEngage.push({ x: x2, y: Math.max(52, y2) });
-        }
-
-        function getChartColors() {
-            const isDark = document.documentElement.classList.contains('dark');
-            return {
-                text: isDark ? '#cbd5e1' : '#334155',
-                grid: isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)',
-                primary: isDark ? '#38bdf8' : '#243b53',
-                secondary: isDark ? '#fbbf24' : '#627d98',
-                accent: isDark ? '#34d399' : '#059669',
-                danger: isDark ? '#fb7185' : '#e11d48'
-            };
-        }
-
-        function renderChart(type) {
-            currentChartType = type;
-            const ctx = document.getElementById('statChart').getContext('2d');
-            const colors = getChartColors();
-
-            if (currentChart) {
-                currentChart.destroy();
-            }
-
-            // Update tab button styles
-            document.querySelectorAll('.chart-tab-btn').forEach(btn => {
-                btn.className = 'chart-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
-            });
-            document.getElementById(`btn-chart-${type}`).className = 'chart-tab-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white dark:bg-slate-700 text-academic-900 dark:text-white shadow-sm transition';
-
-            const titleEl = document.getElementById('chart-title');
-            const subEl = document.getElementById('chart-subtitle');
-
-            if (type === 'scatter') {
-                titleEl.textContent = '圖 1：數位學習自我效能與期末學業成就之迴歸散佈圖 (N = 320)';
-                subEl.textContent = '顯示正向線性關係（r = .54, p < .001），依 LMS 高/低投入群組區分';
-
-                currentChart = new Chart(ctx, {
-                    type: 'scatter',
-                    data: {
-                        datasets: [
-                            {
-                                label: '高 LMS 投入群組 (Top 50%)',
-                                data: scatterHighEngage,
-                                backgroundColor: colors.primary,
-                                pointRadius: 5,
-                                pointHoverRadius: 7
-                            },
-                            {
-                                label: '低 LMS 投入群組 (Bottom 50%)',
-                                data: scatterLowEngage,
-                                backgroundColor: colors.secondary,
-                                pointRadius: 5,
-                                pointHoverRadius: 7
-                            },
-                            {
-                                type: 'line',
-                                label: 'OLS 迴歸趨勢線 (ŷ = 53.8 + 6.7x)',
-                                data: [{ x: 1.8, y: 65.8 }, { x: 5.0, y: 87.3 }],
-                                borderColor: colors.danger,
-                                borderWidth: 2,
-                                borderDash: [6, 4],
-                                pointRadius: 0,
-                                fill: false
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { labels: { color: colors.text, font: { family: '"Noto Sans TC", sans-serif' } } }
+            pages: [
+                {
+                    id: 'page-1',
+                    navTitle: '1. 研究摘要與假設',
+                    title: '研究摘要、核心假設與測量架構',
+                    description: '界定本研究之理論背景、研究假設（H1–H3）與各變項操作型定義。',
+                    blocks: [
+                        {
+                            id: 'blk-101',
+                            type: 'text',
+                            badge: '研究摘要 (Abstract)',
+                            title: '研究背景、方法與主要統計發現',
+                            content: '本研究旨在探討混合式學習環境下，大學生之「數位學習自我效能」與「LMS 平台行為投入度」對期末學業成就之獨立預測力。有效樣本共 320 名（回收率 91.4%）。\n\n階層多元迴歸分析結果顯示，在控制先備成績與性別後，整體模型達統計顯著水準，F(5, 314) = 48.62, p < .001, Adjusted R² = .428（ΔR² = .246）。其中學習自我效能（β = .38, p < .001）與行為投入度（β = .31, p < .001）皆具顯著正向預測效果，而學習焦慮則呈顯著負向影響（β = -.13, p = .003）。'
                         },
-                        scales: {
-                            x: {
-                                title: { display: true, text: '數位學習自我效能 (1–5 分)', color: colors.text },
-                                ticks: { color: colors.text },
-                                grid: { color: colors.grid }
-                            },
-                            y: {
-                                title: { display: true, text: '期末學業成就總分 (0–100 分)', color: colors.text },
-                                ticks: { color: colors.text },
-                                grid: { color: colors.grid }
-                            }
-                        }
-                    }
-                });
-            } else if (type === 'anova') {
-                titleEl.textContent = '圖 2：不同投入程度分組之期末成績單因子變異數分析 (One-Way ANOVA)';
-                subEl.textContent = '組間差異達顯著水準 F(2, 317) = 42.18, p < .001, η² = .210（事後比較：高 > 中 > 低）';
-
-                currentChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: ['低度投入群 (n = 104)', '中度投入群 (n = 112)', '高度投入群 (n = 104)'],
-                        datasets: [{
-                            label: '期末學業成就平均數 (Mean Score)',
-                            data: [71.8, 78.5, 84.9],
-                            backgroundColor: [colors.secondary, colors.primary, colors.accent],
-                            borderRadius: 8,
-                            barThickness: 56
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false },
-                            tooltip: {
-                                callbacks: {
-                                    afterLabel: function(context) {
-                                        const sds = ['SD = 9.42 (95% CI: 69.9–73.6)', 'SD = 8.85 (95% CI: 76.8–80.2)', 'SD = 7.91 (95% CI: 83.4–86.4)'];
-                                        return sds[context.dataIndex];
-                                    }
-                                }
-                            }
+                        {
+                            id: 'blk-102',
+                            type: 'text',
+                            badge: '研究假設 (Hypotheses)',
+                            title: '待驗證之統計對立假設 (H1 – H3)',
+                            content: '• H1（自我效能主效果）：在控制先備學業成績與性別後，數位學習自我效能對期末學業成就具有顯著正向預測力（β₁ > 0）。\n• H2（行為投入增量解釋力）：加入 LMS 行為投入度後，迴歸模型之解釋變異量增量（ΔR²）達 α = .05 顯著水準。\n• H3（單因子變異數分析）：高、中、低三種學習投入群組在期末學業成就平均數上存在顯著組間差異（μ_高 ≠ μ_中 ≠ μ_低）。'
                         },
-                        scales: {
-                            x: { ticks: { color: colors.text }, grid: { display: false } },
-                            y: {
-                                min: 50,
-                                max: 100,
-                                title: { display: true, text: '平均成績 (分)', color: colors.text },
-                                ticks: { color: colors.text },
-                                grid: { color: colors.grid }
-                            }
-                        }
-                    }
-                });
-            } else if (type === 'beta') {
-                titleEl.textContent = '圖 3：完整迴歸模型標準化迴歸係數比較 (Standardized Beta Weights)';
-                subEl.textContent = '比較各預測變項對期末學業成就之相對影響強度（Model 2, Adjusted R² = .428）';
-
-                currentChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: [
-                            '數位學習自我效能 (SelfEff)',
-                            'LMS 行為投入度 (Engage)',
-                            '先備學業成績 (PriorGPA)',
-                            '生理性別 (男性=1)',
-                            '學習焦慮程度 (Anxiety)'
-                        ],
-                        datasets: [{
-                            label: '標準化迴歸係數 (β)',
-                            data: [0.38, 0.31, 0.24, -0.03, -0.13],
-                            backgroundColor: [
-                                colors.primary,
-                                colors.primary,
-                                colors.secondary,
-                                '#94a3b8',
-                                colors.danger
+                        {
+                            id: 'blk-103',
+                            type: 'table',
+                            tableNum: 'Table 1',
+                            title: '研究變數操作型定義、測量尺度與量表信度一覽表',
+                            headers: ['變數角色', '變數名稱 (代號)', '測量尺度', '題數 / 內部一致性 (α)', '計分與編碼說明'],
+                            rows: [
+                                ['依變數 (DV)', '期末學業成就 (Score)', '等比尺度', '綜合評量 (0–100分)', '期中考 30% + 期末考 40% + 專題 30%'],
+                                ['自變數 (IV1)', '數位學習自我效能 (SelfEff)', '等距尺度', '8 題 (α = .91)', 'Likert 五點量表平均分（1–5 分）'],
+                                ['自變數 (IV2)', 'LMS 行為投入度 (Engage)', '等比尺度', '系統日誌 (Z → T分數)', '登入時數與互動次數標準化綜合指標'],
+                                ['自變數 (IV3)', '統計與學習焦慮 (Anxiety)', '等距尺度', '5 題 (α = .86)', 'Likert 五點量表平均分（1–5 分）'],
+                                ['控制變數 (CV)', '先備學業成績 (PriorGPA)', '等比尺度', '歷年平均 (0–100分)', '前一學期學業總平均成績']
                             ],
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        indexAxis: 'y',
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { display: false }
-                        },
-                        scales: {
-                            x: {
-                                min: -0.25,
-                                max: 0.45,
-                                title: { display: true, text: '標準化迴歸係數 (β)', color: colors.text },
-                                ticks: { color: colors.text },
-                                grid: { color: colors.grid }
-                            },
-                            y: { ticks: { color: colors.text }, grid: { display: false } }
+                            note: 'Note. N = 320. 所有量表之 Cronbach\'s α 均大於 .85，顯示具備良好內部一致性信度。'
                         }
-                    }
-                });
-            }
-        }
-
-        function switchChart(type) {
-            renderChart(type);
-        }
-
-        function updateChartTheme() {
-            renderChart(currentChartType);
-        }
-
-        // Initial Chart Render on Load
-        window.addEventListener('DOMContentLoaded', () => {
-            renderChart('scatter');
-        });
-
-        // ==========================================
-        // 6. Collapsible Reproducible Code Snippets
-        // ==========================================
-        const codeSnippets = {
-            r: `# ==============================================================================
-# 進階統計學期末專題 - R 語言可重現性分析腳本 (Reproducible Analysis Script)
+                    ]
+                },
+                {
+                    id: 'page-2',
+                    navTitle: '2. 相關矩陣與變異數分析',
+                    title: '描述性統計、皮爾森相關與 ANOVA 組間比較',
+                    description: '檢驗連續變項間之雙變量線性關係，並比較不同投入程度群組之成績差異。',
+                    blocks: [
+                        {
+                            id: 'blk-201',
+                            type: 'table',
+                            tableNum: 'Table 2',
+                            title: '各研究變數之平均數、標準差與 Pearson 積差相關係數矩陣 (N = 320)',
+                            headers: ['變數名稱', 'M', 'SD', '1. Score', '2. SelfEff', '3. Engage', '4. Anxiety', '5. PriorGPA'],
+                            rows: [
+                                ['1. 期末學業成就 (Score)', '78.42', '10.15', '—', '', '', '', ''],
+                                ['2. 數位學習自我效能 (SelfEff)', '3.68', '0.72', '.54***', '(.91)', '', '', ''],
+                                ['3. LMS 行為投入度 (Engage)', '50.00', '10.00', '.49***', '.41***', '—', '', ''],
+                                ['4. 學習焦慮程度 (Anxiety)', '2.45', '0.84', '-.32***', '-.36***', '-.19**', '(.86)', ''],
+                                ['5. 先備學業成績 (PriorGPA)', '76.10', '9.40', '.42***', '.28***', '.24***', '-.15**', '—']
+                            ],
+                            note: 'Note. 對角線括號內數值為 Cronbach\'s α 信度係數。** p < .01, *** p < .001（雙尾檢定）。'
+                        },
+                        {
+                            id: 'blk-202',
+                            type: 'chart',
+                            chartType: 'bar',
+                            title: '圖 1：不同 LMS 投入程度分組之期末學業成就平均數比較 (One-Way ANOVA)',
+                            subtitle: '單因子變異數分析達顯著差異：F(2, 317) = 42.18, p < .001, η² = .210（Tukey HSD：高 > 中 > 低）',
+                            labels: ['低度投入群 (n = 104)', '中度投入群 (n = 112)', '高度投入群 (n = 104)'],
+                            yAxisLabel: '期末總成績 (分)',
+                            datasets: [
+                                {
+                                    label: '期末學業成就平均數 (Mean)',
+                                    data: [71.8, 78.5, 84.9],
+                                    color: '#1d4ed8'
+                                },
+                                {
+                                    label: '先備學業成績基準 (Prior GPA)',
+                                    data: [74.2, 76.1, 78.0],
+                                    color: '#0f766e'
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'page-3',
+                    navTitle: '3. 階層迴歸與模型診斷',
+                    title: '階層多元迴歸分析 (Hierarchical Regression) 與共線性診斷',
+                    description: '透過兩階段 OLS 迴歸模型驗證主要自變數的增量解釋力（ΔR²）與統計假設。',
+                    blocks: [
+                        {
+                            id: 'blk-301',
+                            type: 'table',
+                            tableNum: 'Table 3',
+                            title: '期末學業成就之階層多元迴歸分析摘要表 (Model 2 完整模型)',
+                            headers: ['預測變項 (Predictors)', 'B', 'SE', 'β', 't', 'p', '95% CI', 'VIF'],
+                            rows: [
+                                ['常數項 (Intercept)', '28.64', '4.65', '—', '6.16', '< .001***', '[19.49, 37.79]', '—'],
+                                ['先備學業成績 (PriorGPA)', '0.26', '0.05', '.24', '5.31', '< .001***', '[0.16, 0.36]', '1.14'],
+                                ['生理性別 (男性 = 1)', '-0.68', '0.87', '-.03', '-0.78', '.435', '[-2.39, 1.03]', '1.04'],
+                                ['數位學習自我效能 (SelfEff)', '5.36', '0.68', '.38', '7.88', '< .001***', '[4.02, 6.70]', '1.34'],
+                                ['LMS 行為投入度 (Engage)', '0.31', '0.05', '.31', '6.52', '< .001***', '[0.22, 0.40]', '1.23'],
+                                ['學習焦慮程度 (Anxiety)', '-1.62', '0.55', '-.13', '-2.95', '.003**', '[-2.70, -0.54]', '1.18']
+                            ],
+                            note: 'Note. R² = .437, Adjusted R² = .428, ΔR² = .246, F(5, 314) = 48.62, p < .001, Durbin-Watson = 1.94, Max VIF = 1.34（無共線性）。'
+                        },
+                        {
+                            id: 'blk-302',
+                            type: 'chart',
+                            chartType: 'line',
+                            title: '圖 2：自我效能與行為投入度交互作用趨勢圖 (Simple Slopes Analysis)',
+                            subtitle: '檢視不同學習自我效能水準下，高投入與低投入學生之預測成績變化趨勢',
+                            labels: ['低自我效能 (-1 SD)', '平均自我效能 (Mean)', '高自我效能 (+1 SD)'],
+                            yAxisLabel: '預測期末成績 (ŷ)',
+                            datasets: [
+                                {
+                                    label: '高 LMS 行為投入 (+1 SD)',
+                                    data: [74.6, 81.5, 88.4],
+                                    color: '#1d4ed8'
+                                },
+                                {
+                                    label: '低 LMS 行為投入 (-1 SD)',
+                                    data: [68.4, 75.3, 82.2],
+                                    color: '#e11d48'
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'page-4',
+                    navTitle: '4. R / Python 程式碼附錄',
+                    title: '可重現性統計分析程式碼 (Reproducible Scripts)',
+                    description: '提供完整 R 語言與 Python (statsmodels) 分析語法，供同儕與教授驗證模型結果。',
+                    blocks: [
+                        {
+                            id: 'blk-401',
+                            type: 'code',
+                            language: 'R (tidyverse / car / lmtest)',
+                            title: 'R 語言：階層多元迴歸、VIF 共線性與殘差假設檢定',
+                            description: '使用 lm() 進行兩階段階層迴歸，並以 car::vif() 與 lmtest 套件執行完整迴歸診斷。',
+                            code: `# ==============================================================================
+# 進階統計學期末專題 - R 語言可重現性分析腳本
 # ==============================================================================
 library(tidyverse)
-library(car)        # 計算 VIF 與共線性診斷
+library(car)        # 計算 VIF 多元共線性指標
 library(lmtest)     # Breusch-Pagan 同質變異檢定 & Durbin-Watson
 library(psych)      # 描述性統計與 Cronbach's alpha
 
@@ -1047,91 +661,1093 @@ library(psych)      # 描述性統計與 Cronbach's alpha
 df <- read_csv("student_learning_data.csv")
 describe(df %>% select(Score, SelfEff, Engage, Anxiety, PriorGPA))
 
-# 2. 建立階層多元迴歸模型 (Hierarchical Multiple Regression)
+# 2. 單因子變異數分析 (One-Way ANOVA) 與 Tukey 事後比較
+aov_fit <- aov(Score ~ EngageGroup, data = df)
+summary(aov_fit)
+TukeyHSD(aov_fit)
+
+# 3. 階層多元迴歸模型 (Hierarchical Multiple Regression)
 model_1 <- lm(Score ~ PriorGPA + Gender, data = df)
 model_2 <- lm(Score ~ PriorGPA + Gender + SelfEff + Engage + Anxiety, data = df)
 
-# 比較 Model 1 與 Model 2 之增量解釋力 (Delta R^2)
-anova(model_1, model_2)
+anova(model_1, model_2)   # 檢定增量解釋力 Delta R^2
 summary(model_2)
-confint(model_2) # 95% 信賴區間
+confint(model_2)          # 95% 信賴區間
 
-# 3. 模型假設診斷 (Diagnostics)
-vif(model_2)                  # 多元共線性診斷 (VIF < 5)
+# 4. 模型假設診斷 (Model Diagnostics)
+vif(model_2)                  # 檢驗 VIF < 5
 shapiro.test(resid(model_2))  # 殘差常態性檢定
-bptest(model_2)               # 殘差同質變異數檢定
-dwtest(model_2)               # 殘差獨立性檢定`,
-            py: `# ==============================================================================
+bptest(model_2)               # 同質變異數檢定
+dwtest(model_2)               # 誤差獨立性檢定`
+                        },
+                        {
+                            id: 'blk-402',
+                            type: 'code',
+                            language: 'Python (statsmodels / scipy)',
+                            title: 'Python：OLS 迴歸模型擬合與 VIF 診斷腳本',
+                            description: '使用 statsmodels.formula.api 與 scipy.stats 重現迴歸係數與診斷統計量。',
+                            code: `# ==============================================================================
 # 進階統計學期末專題 - Python (statsmodels) 可重現性分析腳本
 # ==============================================================================
 import pandas as pd
-import statsmodels.api as sm
 import statsmodels.formula.api as smf
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from statsmodels.stats.diagnostic import het_breuschpagan
 from scipy import stats
 
-# 1. 讀取資料集
 df = pd.read_csv("student_learning_data.csv")
 
-# 2. 擬合階層多元迴歸模型 (OLS)
+# 擬合兩階段階層多元迴歸模型
 model_1 = smf.ols("Score ~ PriorGPA + C(Gender)", data=df).fit()
 model_2 = smf.ols("Score ~ PriorGPA + C(Gender) + SelfEff + Engage + Anxiety", data=df).fit()
 
+print(f"Delta R2 = {model_2.rsquared - model_1.rsquared:.4f}")
 print(model_2.summary())
 
-# 3. 計算變異數膨脹因子 (VIF)
+# 計算變異數膨脹因子 (VIF)
 X = model_2.model.exog
 vif_df = pd.DataFrame({
     "Variable": model_2.model.exog_names,
     "VIF": [variance_inflation_factor(X, i) for i in range(X.shape[1])]
 })
-print(vif_df)
-
-# 4. 殘差常態性與異質變異檢定
-w_stat, p_val = stats.shapiro(model_2.resid)
-bp_test = het_breuschpagan(model_2.resid, model_2.model.exog)
-print(f"Shapiro-Wilk W = {w_stat:.4f}, p = {p_val:.4f}")`
+print(vif_df)`
+                        }
+                    ]
+                }
+            ]
         };
 
-        let currentLang = 'r';
-        document.getElementById('code-content').textContent = codeSnippets.r;
+        // Global State & Active Chart Instances
+        let appState = null;
+        let chartInstances = {};
+        let editingPageMode = false; // false = create, true = edit current
+        let editingBlockId = null;   // null = create, string = edit existing
+        let editingBlockType = 'text';
+        let modalTempTable = null;
+        let modalTempDatasets = null;
 
-        function toggleCodeBlock() {
-            const panel = document.getElementById('code-panel');
-            const chevron = document.getElementById('code-chevron');
-            panel.classList.toggle('hidden');
-            chevron.classList.toggle('rotate-180');
+        // ==========================================
+        // 1. State Initialization & Persistence
+        // ==========================================
+        function loadState() {
+            // Priority 1: Embedded state inside an exported standalone HTML file
+            if (window.__INITIAL_REPORT_STATE__) {
+                appState = JSON.parse(JSON.stringify(window.__INITIAL_REPORT_STATE__));
+                saveStateToStorage(false);
+                return;
+            }
+            // Priority 2: LocalStorage saved state
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                    return;
+                } catch (e) {
+                    console.error('Failed to parse localStorage state:', e);
+                }
+            }
+            // Priority 3: Default template
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
         }
 
-        function switchCodeLang(lang) {
-            currentLang = lang;
-            document.getElementById('code-content').textContent = codeSnippets[lang];
-            const btnR = document.getElementById('btn-lang-r');
-            const btnPy = document.getElementById('btn-lang-py');
-
-            if (lang === 'r') {
-                btnR.className = 'px-2.5 py-1 rounded text-xs font-mono font-semibold bg-academic-600 text-white';
-                btnPy.className = 'px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800 text-slate-400 hover:text-white';
-            } else {
-                btnPy.className = 'px-2.5 py-1 rounded text-xs font-mono font-semibold bg-academic-600 text-white';
-                btnR.className = 'px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800 text-slate-400 hover:text-white';
+        function saveStateToStorage(showIndicator = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (showIndicator) {
+                    const badge = document.getElementById('save-status-badge');
+                    if (badge) {
+                        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span> 已儲存變更`;
+                        setTimeout(() => {
+                            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 已自動儲存`;
+                        }, 1200);
+                    }
+                }
+            } catch (e) {
+                showToast('瀏覽器儲存空間已滿，建議立即匯出 HTML 或 JSON 備份！', 'error');
             }
         }
 
-        function copyCodeScript() {
-            const textarea = document.createElement('textarea');
-            textarea.value = codeSnippets[currentLang];
-            document.body.appendChild(textarea);
-            textarea.select();
+        // ==========================================
+        // 2. Toast & Modal Utilities
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const iconColor = type === 'error' ? 'text-rose-400' : 'text-emerald-400';
+            const iconName = type === 'error' ? 'alert-circle' : 'check-circle';
+            toast.className = 'flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-xl border border-slate-700 transition-all duration-300 transform translate-y-2 opacity-0';
+            toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 ${iconColor} shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function toggleToolsMenu() {
+            document.getElementById('tools-dropdown').classList.toggle('hidden');
+        }
+
+        // Close dropdown when clicking outside
+        window.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('tools-dropdown');
+            if (dropdown && !e.target.closest('.relative.inline-block')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        // ==========================================
+        // 3. Mode Toggle (Edit vs Presentation Mode)
+        // ==========================================
+        function setAppMode(mode) {
+            appState.mode = mode;
+            saveStateToStorage(false);
+            applyModeUI();
+        }
+
+        function applyModeUI() {
+            const isEdit = appState.mode === 'edit';
+            const btnEdit = document.getElementById('btn-mode-edit');
+            const btnView = document.getElementById('btn-mode-view');
+
+            if (isEdit) {
+                btnEdit.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-academic-700 text-white shadow-sm transition';
+                btnView.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+                document.querySelectorAll('.edit-only').forEach(el => el.classList.remove('hidden'));
+            } else {
+                btnView.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-tealScholar-700 text-white shadow-sm transition';
+                btnEdit.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 transition';
+                document.querySelectorAll('.edit-only').forEach(el => el.classList.add('hidden'));
+            }
+        }
+
+        // ==========================================
+        // 4. Render Entire Workspace
+        // ==========================================
+        function renderAll() {
+            renderMeta();
+            renderSidebarPages();
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+        }
+
+        function renderMeta() {
+            const m = appState.meta;
+            document.getElementById('meta-course-display').textContent = m.course;
+            document.getElementById('meta-title-display').textContent = m.title;
+            document.getElementById('meta-subtitle-display').textContent = m.subtitle;
+            document.getElementById('meta-author-display').textContent = m.author;
+            document.getElementById('meta-dept-display').textContent = m.dept;
+            document.getElementById('meta-prof-display').textContent = m.prof;
+            document.getElementById('meta-date-display').textContent = m.date;
+        }
+
+        function renderSidebarPages() {
+            const navList = document.getElementById('page-nav-list');
+            document.getElementById('page-count-badge').textContent = `${appState.pages.length} 頁`;
+
+            navList.innerHTML = appState.pages.map((page, idx) => {
+                const isActive = page.id === appState.activePageId;
+                const activeClasses = isActive
+                    ? 'bg-academic-700 text-white shadow-sm font-semibold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium';
+
+                return `
+                    <div class="group flex items-center gap-1 rounded-xl ${activeClasses} transition">
+                        <button onclick="selectPage('${page.id}')" type="button" class="flex-1 text-left px-3 py-2.5 text-xs sm:text-sm truncate">
+                            ${escapeHTML(page.navTitle)}
+                        </button>
+                        <div class="edit-only flex items-center pr-1.5 opacity-80 group-hover:opacity-100">
+                            ${idx > 0 ? `<button onclick="movePage(${idx}, -1)" title="上移頁面" class="p-1 rounded hover:bg-black/10"><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i></button>` : ''}
+                            ${idx < appState.pages.length - 1 ? `<button onclick="movePage(${idx}, 1)" title="下移頁面" class="p-1 rounded hover:bg-black/10"><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i></button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderActivePage() {
+            // Destroy previous Chart.js instances before re-rendering DOM
+            Object.values(chartInstances).forEach(chart => chart.destroy());
+            chartInstances = {};
+
+            let pageIndex = appState.pages.findIndex(p => p.id === appState.activePageId);
+            if (pageIndex === -1 && appState.pages.length > 0) {
+                pageIndex = 0;
+                appState.activePageId = appState.pages[0].id;
+            }
+            const page = appState.pages[pageIndex];
+            if (!page) return;
+
+            document.getElementById('active-page-badge').textContent = `PAGE ${String(pageIndex + 1).padStart(2, '0')}`;
+            document.getElementById('active-page-blocks-count').textContent = `${page.blocks.length} 個內容區塊`;
+            document.getElementById('active-page-title').textContent = page.title;
+            document.getElementById('active-page-desc').textContent = page.description || '';
+
+            const container = document.getElementById('blocks-container');
+            if (page.blocks.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800">
+                        <p class="text-sm text-slate-500 dark:text-slate-400">此頁面目前尚無內容區塊，請點擊下方按鈕新增文字、圖表、APA 表格或程式碼。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = page.blocks.map((block, bIdx) => renderBlockCard(block, bIdx, page.blocks.length)).join('');
+
+            // Initialize Chart.js canvases after HTML injection
+            page.blocks.forEach(block => {
+                if (block.type === 'chart') {
+                    initChartCanvas(block);
+                }
+            });
+        }
+
+        function renderBlockCard(block, index, total) {
+            const toolbar = `
+                <div class="edit-only no-print flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+                    ${index > 0 ? `<button onclick="moveBlock(${index}, -1)" title="上移區塊" class="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>` : ''}
+                    ${index < total - 1 ? `<button onclick="moveBlock(${index}, 1)" title="下移區塊" class="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>` : ''}
+                    <button onclick="openEditBlockModal('${block.id}')" title="編輯此區塊" class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium text-academic-700 dark:text-academic-300 hover:bg-white dark:hover:bg-slate-700">
+                        <i data-lucide="edit-2" class="w-3 h-3"></i> 編輯
+                    </button>
+                    <button onclick="deleteBlock('${block.id}')" title="刪除此區塊" class="p-1 text-rose-500 hover:text-rose-700">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `;
+
+            if (block.type === 'text') {
+                const formattedParagraphs = escapeHTML(block.content)
+                    .split('\n')
+                    .map(line => line.trim() ? `<p class="mb-2.5 last:mb-0">${line}</p>` : '')
+                    .join('');
+
+                return `
+                    <article class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 shadow-sm border border-slate-200 dark:border-slate-800 print-card">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <span class="px-2.5 py-0.5 rounded-md bg-academic-50 dark:bg-academic-950/70 text-academic-700 dark:text-academic-300 border border-academic-200 dark:border-academic-800 text-xs font-semibold">
+                                    ${escapeHTML(block.badge || '統計說明')}
+                                </span>
+                                <h3 class="font-serif text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+                                    ${escapeHTML(block.title)}
+                                </h3>
+                            </div>
+                            ${toolbar}
+                        </div>
+                        <div class="text-sm sm:text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+                            ${formattedParagraphs}
+                        </div>
+                    </article>
+                `;
+            }
+
+            if (block.type === 'chart') {
+                return `
+                    <article class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 shadow-sm border border-slate-200 dark:border-slate-800 print-card">
+                        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                            <div>
+                                <h3 class="font-serif text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                                    ${escapeHTML(block.title)}
+                                </h3>
+                                ${block.subtitle ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(block.subtitle)}</p>` : ''}
+                            </div>
+                            ${toolbar}
+                        </div>
+                        <div class="relative w-full h-72 sm:h-80 bg-slate-50/70 dark:bg-slate-800/30 rounded-xl p-3 sm:p-4 border border-slate-100 dark:border-slate-800">
+                            <canvas id="canvas-${block.id}"></canvas>
+                        </div>
+                    </article>
+                `;
+            }
+
+            if (block.type === 'table') {
+                const theadHtml = block.headers.map((h, i) =>
+                    `<th class="${i > 0 ? 'text-right font-mono' : 'font-sans'}">${escapeHTML(h)}</th>`
+                ).join('');
+
+                const tbodyHtml = block.rows.map(row => `
+                    <tr>
+                        ${row.map((cell, i) => `<td class="${i > 0 ? 'text-right font-mono' : 'font-sans font-medium'}">${escapeHTML(cell)}</td>`).join('')}
+                    </tr>
+                `).join('');
+
+                return `
+                    <article class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 shadow-sm border border-slate-200 dark:border-slate-800 print-card">
+                        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                            <div>
+                                <div class="text-xs font-bold text-academic-700 dark:text-academic-400 uppercase tracking-wider mb-0.5">
+                                    ${escapeHTML(block.tableNum || 'Table')}
+                                </div>
+                                <h3 class="font-serif text-base sm:text-lg italic font-bold text-slate-900 dark:text-white">
+                                    ${escapeHTML(block.title)}
+                                </h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="copyAPATable('${block.id}')" type="button" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>複製 APA 表格</span>
+                                </button>
+                                ${toolbar}
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table id="table-dom-${block.id}" class="apa-table text-slate-800 dark:text-slate-200 text-xs sm:text-sm">
+                                <thead><tr>${theadHtml}</tr></thead>
+                                <tbody>${tbodyHtml}</tbody>
+                            </table>
+                        </div>
+                        ${block.note ? `<p class="mt-2.5 text-xs text-slate-500 dark:text-slate-400 italic">${escapeHTML(block.note)}</p>` : ''}
+                    </article>
+                `;
+            }
+
+            if (block.type === 'code') {
+                return `
+                    <article class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 shadow-sm border border-slate-200 dark:border-slate-800 print-card">
+                        <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                            <div>
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-mono text-xs font-semibold mb-1.5">
+                                    <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                                    <span>${escapeHTML(block.language || 'R / Python')}</span>
+                                </div>
+                                <h3 class="font-serif text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                                    ${escapeHTML(block.title)}
+                                </h3>
+                                ${block.description ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${escapeHTML(block.description)}</p>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="copyCodeBlock('${block.id}')" type="button" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white transition">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                    <span>複製程式碼</span>
+                                </button>
+                                ${toolbar}
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl bg-slate-950 text-emerald-300 p-4 sm:p-5 overflow-x-auto border border-slate-800">
+                            <pre class="font-mono text-xs sm:text-sm leading-relaxed"><code>${escapeHTML(block.code)}</code></pre>
+                        </div>
+                    </article>
+                `;
+            }
+            return '';
+        }
+
+        // ==========================================
+        // 5. Chart.js Renderer
+        // ==========================================
+        function initChartCanvas(block) {
+            const canvas = document.getElementById(`canvas-${block.id}`);
+            if (!canvas) return;
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#cbd5e1' : '#334155';
+            const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+            const chartType = block.chartType || 'bar';
+            const isCircular = chartType === 'doughnut' || chartType === 'pie';
+            const isRadar = chartType === 'radar';
+
+            const datasets = (block.datasets || []).map((ds, idx) => {
+                const palette = ['#1d4ed8', '#0f766e', '#e11d48', '#d97706', '#7c3aed'];
+                const baseColor = ds.color || palette[idx % palette.length];
+                return {
+                    label: ds.label || `數列 ${idx + 1}`,
+                    data: ds.data || [],
+                    backgroundColor: isCircular
+                        ? ['#1d4ed8', '#0f766e', '#d97706', '#e11d48', '#7c3aed', '#0284c7']
+                        : hexToRgba(baseColor, chartType === 'line' ? 0.15 : 0.85),
+                    borderColor: isCircular ? (isDark ? '#0f172a' : '#ffffff') : baseColor,
+                    borderWidth: 2,
+                    borderRadius: chartType === 'bar' ? 6 : 0,
+                    tension: 0.3,
+                    fill: chartType === 'line' ? false : true,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                };
+            });
+
+            const scalesConfig = (isCircular || isRadar) ? {} : {
+                x: {
+                    ticks: { color: textColor, font: { family: '"Noto Sans TC", sans-serif' } },
+                    grid: { display: false }
+                },
+                y: {
+                    title: {
+                        display: Boolean(block.yAxisLabel),
+                        text: block.yAxisLabel || '',
+                        color: textColor
+                    },
+                    ticks: { color: textColor, font: { family: '"JetBrains Mono", monospace' } },
+                    grid: { color: gridColor }
+                }
+            };
+
+            chartInstances[block.id] = new Chart(canvas.getContext('2d'), {
+                type: chartType,
+                data: {
+                    labels: block.labels || [],
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: textColor, font: { family: '"Noto Sans TC", sans-serif', size: 12 } }
+                        }
+                    },
+                    scales: scalesConfig
+                }
+            });
+        }
+
+        // ==========================================
+        // 6. Page & Block Management Actions
+        // ==========================================
+        function selectPage(pageId) {
+            appState.activePageId = pageId;
+            saveStateToStorage(false);
+            renderSidebarPages();
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+        }
+
+        function movePage(index, direction) {
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= appState.pages.length) return;
+            const temp = appState.pages[index];
+            appState.pages[index] = appState.pages[newIndex];
+            appState.pages[newIndex] = temp;
+            saveStateToStorage();
+            renderSidebarPages();
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+        }
+
+        function openPageModal(isEdit = false) {
+            editingPageMode = isEdit;
+            const heading = document.getElementById('modal-page-heading');
+            const navInput = document.getElementById('input-page-nav');
+            const titleInput = document.getElementById('input-page-title');
+            const descInput = document.getElementById('input-page-desc');
+
+            if (isEdit) {
+                const page = appState.pages.find(p => p.id === appState.activePageId);
+                heading.textContent = '修改目前頁面資訊';
+                navInput.value = page.navTitle;
+                titleInput.value = page.title;
+                descInput.value = page.description || '';
+            } else {
+                const nextNum = appState.pages.length + 1;
+                heading.textContent = '新增研究頁面 (Add New Page)';
+                navInput.value = `${nextNum}. 延伸統計分析`;
+                titleInput.value = '延伸統計分析與補充驗證';
+                descInput.value = '在此頁面新增額外的統計檢定結果、圖表與程式碼附錄。';
+            }
+            document.getElementById('modal-page').classList.remove('hidden');
+        }
+
+        function savePageModal() {
+            const navTitle = document.getElementById('input-page-nav').value.trim();
+            const title = document.getElementById('input-page-title').value.trim();
+            const description = document.getElementById('input-page-desc').value.trim();
+
+            if (!navTitle || !title) {
+                showToast('請輸入頁面導覽名稱與主標題！', 'error');
+                return;
+            }
+
+            if (editingPageMode) {
+                const page = appState.pages.find(p => p.id === appState.activePageId);
+                if (page) {
+                    page.navTitle = navTitle;
+                    page.title = title;
+                    page.description = description;
+                }
+                showToast('已更新頁面名稱與說明');
+            } else {
+                const newPageId = 'page-' + Date.now();
+                appState.pages.push({
+                    id: newPageId,
+                    navTitle,
+                    title,
+                    description,
+                    blocks: [
+                        {
+                            id: 'blk-' + Date.now(),
+                            type: 'text',
+                            badge: '新增章節',
+                            title: '章節分析說明',
+                            content: '請點擊右上角「編輯」按鈕修改此段文字，或使用下方工具列新增互動式圖表、APA 表格與 R/Python 程式碼。'
+                        }
+                    ]
+                });
+                appState.activePageId = newPageId;
+                showToast(`已成功新增頁面：「${navTitle}」`);
+            }
+
+            closeModal('modal-page');
+            saveStateToStorage();
+            renderAll();
+        }
+
+        function deleteCurrentPage() {
+            if (appState.pages.length <= 1) {
+                showToast('至少必須保留一個研究頁面！', 'error');
+                return;
+            }
+            const idx = appState.pages.findIndex(p => p.id === appState.activePageId);
+            if (idx === -1) return;
+            const deletedTitle = appState.pages[idx].navTitle;
+            appState.pages.splice(idx, 1);
+            appState.activePageId = appState.pages[Math.max(0, idx - 1)].id;
+            saveStateToStorage();
+            renderAll();
+            showToast(`已刪除頁面：「${deletedTitle}」`);
+        }
+
+        // Metadata Modal Handlers
+        function openMetaModal() {
+            const m = appState.meta;
+            document.getElementById('input-meta-course').value = m.course;
+            document.getElementById('input-meta-title').value = m.title;
+            document.getElementById('input-meta-subtitle').value = m.subtitle;
+            document.getElementById('input-meta-author').value = m.author;
+            document.getElementById('input-meta-dept').value = m.dept;
+            document.getElementById('input-meta-prof').value = m.prof;
+            document.getElementById('input-meta-date').value = m.date;
+            document.getElementById('modal-meta').classList.remove('hidden');
+        }
+
+        function saveMetaModal() {
+            appState.meta = {
+                course: document.getElementById('input-meta-course').value.trim(),
+                title: document.getElementById('input-meta-title').value.trim(),
+                subtitle: document.getElementById('input-meta-subtitle').value.trim(),
+                author: document.getElementById('input-meta-author').value.trim(),
+                dept: document.getElementById('input-meta-dept').value.trim(),
+                prof: document.getElementById('input-meta-prof').value.trim(),
+                date: document.getElementById('input-meta-date').value.trim()
+            };
+            closeModal('modal-meta');
+            saveStateToStorage();
+            renderMeta();
+            showToast('已更新報告標題與研究者資訊');
+        }
+
+        // Block Operations (Move, Delete, Copy)
+        function moveBlock(index, direction) {
+            const page = appState.pages.find(p => p.id === appState.activePageId);
+            if (!page) return;
+            const newIdx = index + direction;
+            if (newIdx < 0 || newIdx >= page.blocks.length) return;
+            const temp = page.blocks[index];
+            page.blocks[index] = page.blocks[newIdx];
+            page.blocks[newIdx] = temp;
+            saveStateToStorage();
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+        }
+
+        function deleteBlock(blockId) {
+            const page = appState.pages.find(p => p.id === appState.activePageId);
+            if (!page) return;
+            page.blocks = page.blocks.filter(b => b.id !== blockId);
+            saveStateToStorage();
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+            showToast('已刪除該內容區塊');
+        }
+
+        function copyAPATable(blockId) {
+            const table = document.getElementById(`table-dom-${blockId}`);
+            if (!table) return;
+            let text = '';
+            table.querySelectorAll('tr').forEach(tr => {
+                const cells = Array.from(tr.querySelectorAll('th, td')).map(c => c.innerText.trim());
+                text += cells.join('\t') + '\n';
+            });
+            copyTextFallback(text, '已複製 APA 表格！可直接貼上 Word 或 Excel。');
+        }
+
+        function copyCodeBlock(blockId) {
+            const page = appState.pages.find(p => p.id === appState.activePageId);
+            const block = page?.blocks.find(b => b.id === blockId);
+            if (!block) return;
+            copyTextFallback(block.code, '已複製程式碼至剪貼簿！');
+        }
+
+        function copyTextFallback(text, successMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
             try {
                 document.execCommand('copy');
-                showToast(`已複製 ${currentLang.toUpperCase()} 統計分析程式碼！`);
+                showToast(successMsg);
             } catch (e) {
-                showToast('複製失敗');
+                showToast('複製失敗，請手動選取複製', 'error');
             }
-            document.body.removeChild(textarea);
+            document.body.removeChild(ta);
         }
+
+        // ==========================================
+        // 7. Dynamic Block Modal Builder (Text / Chart / Table / Code)
+        // ==========================================
+        function openBlockModal(type) {
+            editingBlockId = null;
+            editingBlockType = type;
+            renderBlockModalForm(type, null);
+            document.getElementById('modal-block').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openEditBlockModal(blockId) {
+            const page = appState.pages.find(p => p.id === appState.activePageId);
+            const block = page?.blocks.find(b => b.id === blockId);
+            if (!block) return;
+            editingBlockId = block.id;
+            editingBlockType = block.type;
+            renderBlockModalForm(block.type, block);
+            document.getElementById('modal-block').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function renderBlockModalForm(type, data) {
+            const heading = document.getElementById('modal-block-heading');
+            const body = document.getElementById('modal-block-body');
+
+            if (type === 'text') {
+                heading.textContent = data ? '編輯文字與統計結論區塊' : '新增文字與統計結論區塊';
+                body.innerHTML = `
+                    <div>
+                        <label class="block font-semibold mb-1">標籤徽章 (Badge)</label>
+                        <input id="blk-text-badge" type="text" value="${escapeHTML(data?.badge || '統計結果分析')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">區塊標題</label>
+                        <input id="blk-text-title" type="text" value="${escapeHTML(data?.title || '迴歸分析結果與假設驗證說明')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">內文 (支援多段落與統計符號如 F, R², β, p < .001)</label>
+                        <textarea id="blk-text-content" rows="7" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 leading-relaxed">${escapeHTML(data?.content || '')}</textarea>
+                    </div>
+                `;
+            } else if (type === 'chart') {
+                heading.textContent = data ? '編輯互動式統計圖表' : '新增互動式統計圖表 (Chart.js)';
+                modalTempDatasets = data?.datasets
+                    ? JSON.parse(JSON.stringify(data.datasets))
+                    : [
+                        { label: '實驗組 (Experimental)', data: [72.4, 79.1, 86.5], color: '#1d4ed8' },
+                        { label: '對照組 (Control)', data: [71.8, 74.2, 76.9], color: '#0f766e' }
+                    ];
+
+                const chartType = data?.chartType || 'bar';
+                const labelsStr = (data?.labels || ['前測 (Pre-test)', '期中 (Mid-term)', '期末 (Post-test)']).join(', ');
+
+                body.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">圖表類型</label>
+                            <select id="blk-chart-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                <option value="bar" ${chartType === 'bar' ? 'selected' : ''}>長條圖 (Bar Chart)</option>
+                                <option value="line" ${chartType === 'line' ? 'selected' : ''}>折線圖 (Line Chart)</option>
+                                <option value="radar" ${chartType === 'radar' ? 'selected' : ''}>雷達圖 (Radar Chart)</option>
+                                <option value="doughnut" ${chartType === 'doughnut' ? 'selected' : ''}>環圈圖 (Doughnut)</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-semibold mb-1">圖表主標題</label>
+                            <input id="blk-chart-title" type="text" value="${escapeHTML(data?.title || '圖 X：各組別學業表現平均數比較圖')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label class="block font-semibold mb-1">統計檢定副標題 / 顯著性說明</label>
+                            <input id="blk-chart-sub" type="text" value="${escapeHTML(data?.subtitle || '重複測量變異數分析結果：F(2, 198) = 18.45, p < .001')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Y 軸單位名稱</label>
+                            <input id="blk-chart-yaxis" type="text" value="${escapeHTML(data?.yAxisLabel || '平均分數 (Mean)')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">X 軸分類標籤 (請以半形逗號 , 分隔)</label>
+                        <input id="blk-chart-labels" type="text" value="${escapeHTML(labelsStr)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-xs">
+                    </div>
+                    <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-semibold">資料數列 (Datasets - 數值請以逗號分隔)</span>
+                            <button onclick="addChartDatasetRow()" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-academic-100 dark:bg-academic-900 text-academic-700 dark:text-academic-200">+ 新增數列</button>
+                        </div>
+                        <div id="chart-datasets-editor" class="space-y-2.5"></div>
+                    </div>
+                `;
+                renderChartDatasetsEditor();
+            } else if (type === 'table') {
+                heading.textContent = data ? '編輯 APA 7th 三線表' : '新增 APA 7th 三線表';
+                modalTempTable = data
+                    ? { headers: [...data.headers], rows: data.rows.map(r => [...r]) }
+                    : {
+                        headers: ['變項名稱', 'M', 'SD', 't / F', 'p'],
+                        rows: [
+                            ['實驗組 (n = 60)', '84.20', '7.85', '4.12', '< .001***'],
+                            ['對照組 (n = 60)', '77.65', '9.10', '—', '—']
+                        ]
+                    };
+
+                body.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">表格編號</label>
+                            <input id="blk-tbl-num" type="text" value="${escapeHTML(data?.tableNum || 'Table 4')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block font-semibold mb-1">APA 表格標題 (斜體呈現)</label>
+                            <input id="blk-tbl-title" type="text" value="${escapeHTML(data?.title || '獨立樣本 t 檢定與組間差異摘要表')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+                        <span class="font-semibold">表格儲存格編輯 (直接點擊輸入即可修改)</span>
+                        <div class="flex gap-1.5">
+                            <button onclick="modifyModalTable('addCol')" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200">+ 新增行 (Col)</button>
+                            <button onclick="modifyModalTable('delCol')" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200">- 刪除末行</button>
+                            <button onclick="modifyModalTable('addRow')" type="button" class="px-2.5 py-1 rounded-lg text-xs bg-academic-100 dark:bg-academic-900 text-academic-700 dark:text-academic-200 font-semibold">+ 新增列 (Row)</button>
+                        </div>
+                    </div>
+                    <div id="table-grid-editor" class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl p-2 bg-slate-50 dark:bg-slate-800/50"></div>
+                    <div>
+                        <label class="block font-semibold mb-1">表註 (APA Note.)</label>
+                        <input id="blk-tbl-note" type="text" value="${escapeHTML(data?.note || 'Note. * p < .05, ** p < .01, *** p < .001.')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs">
+                    </div>
+                `;
+                renderTableGridEditor();
+            } else if (type === 'code') {
+                heading.textContent = data ? '編輯 R / Python 程式碼區塊' : '新增 R / Python 程式碼區塊';
+                const lang = data?.language || 'R (tidyverse / lme4)';
+                body.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">程式語言 / 套件環境</label>
+                            <select id="blk-code-lang" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                                <option value="R (tidyverse / lme4)" ${lang.startsWith('R') ? 'selected' : ''}>R (tidyverse / lme4)</option>
+                                <option value="Python (statsmodels / scipy)" ${lang.startsWith('Python') ? 'selected' : ''}>Python (statsmodels / scipy)</option>
+                                <option value="SPSS Syntax" ${lang.startsWith('SPSS') ? 'selected' : ''}>SPSS Syntax</option>
+                                <option value="SQL / Data Query" ${lang.startsWith('SQL') ? 'selected' : ''}>SQL / Data Query</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block font-semibold mb-1">程式碼區塊標題</label>
+                            <input id="blk-code-title" type="text" value="${escapeHTML(data?.title || '多層次線性模型 (HLM) 擬合語法')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">簡要說明 (選填)</label>
+                        <input id="blk-code-desc" type="text" value="${escapeHTML(data?.description || '使用 lmer() 估計隨機截距與隨機斜率模型。')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">程式碼內容 (Code Snippet)</label>
+                        <textarea id="blk-code-body" rows="10" class="w-full px-3.5 py-3 rounded-xl border border-slate-700 bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed">${escapeHTML(data?.code || '# 在此貼上您的 R 或 Python 統計分析程式碼\nlibrary(lme4)\nmodel <- lmer(Score ~ Engage + SelfEff + (1 | ClassID), data = df)\nsummary(model)')}</textarea>
+                    </div>
+                `;
+            }
+        }
+
+        // Chart Datasets Editor Helpers
+        function renderChartDatasetsEditor() {
+            const container = document.getElementById('chart-datasets-editor');
+            if (!container) return;
+            container.innerHTML = modalTempDatasets.map((ds, i) => `
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <input type="color" value="${ds.color || '#1d4ed8'}" onchange="modalTempDatasets[${i}].color = this.value" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent shrink-0">
+                    <input type="text" value="${escapeHTML(ds.label)}" oninput="modalTempDatasets[${i}].label = this.value" placeholder="數列名稱" class="w-36 sm:w-44 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs">
+                    <input type="text" value="${(ds.data || []).join(', ')}" oninput="modalTempDatasets[${i}].rawStr = this.value" placeholder="數值例如: 72.5, 78.9, 85.1" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs">
+                    ${modalTempDatasets.length > 1 ? `<button onclick="removeChartDatasetRow(${i})" type="button" class="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function addChartDatasetRow() {
+            const colors = ['#1d4ed8', '#0f766e', '#e11d48', '#d97706', '#7c3aed'];
+            modalTempDatasets.push({
+                label: `新增數列 ${modalTempDatasets.length + 1}`,
+                data: [75, 80, 85],
+                color: colors[modalTempDatasets.length % colors.length]
+            });
+            renderChartDatasetsEditor();
+        }
+
+        function removeChartDatasetRow(idx) {
+            modalTempDatasets.splice(idx, 1);
+            renderChartDatasetsEditor();
+        }
+
+        // Table Grid Editor Helpers
+        function renderTableGridEditor() {
+            const container = document.getElementById('table-grid-editor');
+            if (!container || !modalTempTable) return;
+
+            const headerInputs = modalTempTable.headers.map((h, cIdx) => `
+                <th class="p-1">
+                    <input type="text" value="${escapeHTML(h)}" oninput="modalTempTable.headers[${cIdx}] = this.value" class="w-full min-w-[85px] px-2 py-1 rounded bg-academic-50 dark:bg-academic-950 border border-academic-300 dark:border-academic-700 font-bold text-xs">
+                </th>
+            `).join('');
+
+            const rowInputs = modalTempTable.rows.map((row, rIdx) => `
+                <tr>
+                    ${row.map((cell, cIdx) => `
+                        <td class="p-1">
+                            <input type="text" value="${escapeHTML(cell)}" oninput="modalTempTable.rows[${rIdx}][${cIdx}] = this.value" class="w-full min-w-[85px] px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        </td>
+                    `).join('')}
+                    <td class="p-1 text-center">
+                        ${modalTempTable.rows.length > 1 ? `<button onclick="deleteModalTableRow(${rIdx})" type="button" class="text-rose-500 hover:text-rose-700 p-1"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <table class="w-full border-collapse">
+                    <thead><tr>${headerInputs}<th class="w-8"></th></tr></thead>
+                    <tbody>${rowInputs}</tbody>
+                </table>
+            `;
+            lucide.createIcons();
+        }
+
+        function modifyModalTable(action) {
+            if (action === 'addCol') {
+                modalTempTable.headers.push(`欄位 ${modalTempTable.headers.length + 1}`);
+                modalTempTable.rows.forEach(r => r.push('0.00'));
+            } else if (action === 'delCol' && modalTempTable.headers.length > 2) {
+                modalTempTable.headers.pop();
+                modalTempTable.rows.forEach(r => r.pop());
+            } else if (action === 'addRow') {
+                modalTempTable.rows.push(new Array(modalTempTable.headers.length).fill('0.00'));
+            }
+            renderTableGridEditor();
+        }
+
+        function deleteModalTableRow(rIdx) {
+            modalTempTable.rows.splice(rIdx, 1);
+            renderTableGridEditor();
+        }
+
+        // Save Block Modal Data
+        function saveBlockModal() {
+            const page = appState.pages.find(p => p.id === appState.activePageId);
+            if (!page) return;
+
+            let newBlockObj = null;
+
+            if (editingBlockType === 'text') {
+                newBlockObj = {
+                    id: editingBlockId || ('blk-' + Date.now()),
+                    type: 'text',
+                    badge: document.getElementById('blk-text-badge').value.trim() || '統計說明',
+                    title: document.getElementById('blk-text-title').value.trim() || '無標題區塊',
+                    content: document.getElementById('blk-text-content').value
+                };
+            } else if (editingBlockType === 'chart') {
+                const labels = document.getElementById('blk-chart-labels').value
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean);
+
+                const cleanedDatasets = modalTempDatasets.map(ds => {
+                    const sourceStr = ds.rawStr !== undefined ? ds.rawStr : (ds.data || []).join(', ');
+                    const nums = sourceStr.split(',').map(v => parseFloat(v.trim())).filter(n => !isNaN(n));
+                    return {
+                        label: ds.label.trim() || '數列',
+                        color: ds.color || '#1d4ed8',
+                        data: nums
+                    };
+                });
+
+                newBlockObj = {
+                    id: editingBlockId || ('blk-' + Date.now()),
+                    type: 'chart',
+                    chartType: document.getElementById('blk-chart-type').value,
+                    title: document.getElementById('blk-chart-title').value.trim() || '統計圖表',
+                    subtitle: document.getElementById('blk-chart-sub').value.trim(),
+                    yAxisLabel: document.getElementById('blk-chart-yaxis').value.trim(),
+                    labels,
+                    datasets: cleanedDatasets
+                };
+            } else if (editingBlockType === 'table') {
+                newBlockObj = {
+                    id: editingBlockId || ('blk-' + Date.now()),
+                    type: 'table',
+                    tableNum: document.getElementById('blk-tbl-num').value.trim() || 'Table',
+                    title: document.getElementById('blk-tbl-title').value.trim() || '統計摘要表',
+                    headers: modalTempTable.headers,
+                    rows: modalTempTable.rows,
+                    note: document.getElementById('blk-tbl-note').value.trim()
+                };
+            } else if (editingBlockType === 'code') {
+                newBlockObj = {
+                    id: editingBlockId || ('blk-' + Date.now()),
+                    type: 'code',
+                    language: document.getElementById('blk-code-lang').value,
+                    title: document.getElementById('blk-code-title').value.trim() || '統計分析程式碼',
+                    description: document.getElementById('blk-code-desc').value.trim(),
+                    code: document.getElementById('blk-code-body').value
+                };
+            }
+
+            if (editingBlockId) {
+                const idx = page.blocks.findIndex(b => b.id === editingBlockId);
+                if (idx !== -1) page.blocks[idx] = newBlockObj;
+                showToast('已更新內容區塊');
+            } else {
+                page.blocks.push(newBlockObj);
+                showToast('已成功新增內容區塊！');
+            }
+
+            closeModal('modal-block');
+            saveStateToStorage();
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 8. Export Standalone HTML (For GitHub Pages!) & JSON Backup
+        // ==========================================
+        function exportStandaloneHTML() {
+            // Prepare clean state defaulting to Presentation/View mode for professors visiting GitHub Pages
+            const exportState = JSON.parse(JSON.stringify(appState));
+            exportState.mode = 'view';
+
+            // Serialize current DOM HTML document
+            const docClone = document.documentElement.cloneNode(true);
+
+            // Inject the serialized JSON state into #embedded-state-script
+            const stateScript = docClone.querySelector('#embedded-state-script');
+            if (stateScript) {
+                stateScript.textContent = `\n        window.__INITIAL_REPORT_STATE__ = ${JSON.stringify(exportState, null, 2)};\n    `;
+            }
+
+            // Clear dynamically rendered Chart canvases & containers so fresh boot renders cleanly
+            const blocksContainer = docClone.querySelector('#blocks-container');
+            if (blocksContainer) blocksContainer.innerHTML = '';
+
+            const finalHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            const blob = new Blob([finalHtml], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast('已匯出完整 index.html！可直接上傳覆蓋至您的 GitHub Pages 儲存庫。');
+        }
+
+        function exportJSONBackup() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `advanced-stats-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toggleToolsMenu();
+            showToast('已下載 JSON 專案備份檔');
+        }
+
+        function importJSONBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed.pages || !Array.isArray(parsed.pages)) throw new Error('Invalid format');
+                    appState = parsed;
+                    saveStateToStorage();
+                    renderAll();
+                    toggleToolsMenu();
+                    showToast('已成功匯入專案備份檔！');
+                } catch (err) {
+                    showToast('JSON 檔案格式不正確，匯入失敗', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openResetConfirmModal() {
+            toggleToolsMenu();
+            document.getElementById('modal-reset').classList.remove('hidden');
+        }
+
+        function confirmResetState() {
+            localStorage.removeItem(STORAGE_KEY);
+            window.__INITIAL_REPORT_STATE__ = null;
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveStateToStorage();
+            closeModal('modal-reset');
+            renderAll();
+            showToast('已重設為預設進階統計學範本');
+        }
+
+        // ==========================================
+        // 9. Dark Mode & Helper Functions
+        // ==========================================
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            renderActivePage();
+            applyModeUI();
+            lucide.createIcons();
+        });
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function hexToRgba(hex, alpha) {
+            const clean = hex.replace('#', '');
+            if (clean.length !== 6) return `rgba(29, 78, 216, ${alpha})`;
+            const r = parseInt(clean.substring(0, 2), 16);
+            const g = parseInt(clean.substring(2, 4), 16);
+            const b = parseInt(clean.substring(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        // Initialize Application on DOM Ready
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+        });
     </script>
 </body>
 </html>
